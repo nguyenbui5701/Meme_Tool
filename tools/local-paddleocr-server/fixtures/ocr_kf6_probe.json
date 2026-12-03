@@ -1,0 +1,3425 @@
+{
+  "settings": {
+    "openreel_output": null,
+    "inpaint_assets_zip": null,
+    "inpaint_frame_format": "jpg",
+    "inpaint_jpeg_quality": 95,
+    "inpaint_mask_extra_padding_px": 2,
+    "tracking_mode": "keyframes",
+    "motion_profile": "smooth",
+    "motion_keyframe_density": "adaptive",
+    "motion_template_tracking": true,
+    "motion_template_match_threshold": 0.6,
+    "transition_settle_frames": 3,
+    "language": "ch",
+    "sample_step_frames": 1,
+    "start_time": 0,
+    "end_time": null,
+    "ocr_scale": 1,
+    "det_limit_side_len": 1920,
+    "det_db_thresh": 0.25,
+    "det_db_box_thresh": 0.45,
+    "det_db_unclip_ratio": 1.8,
+    "max_gap_frames": 4,
+    "bridge_missing_text_gaps": true,
+    "min_bridge_gap_frames": 8,
+    "max_bridge_gap_frames": 60,
+    "bridge_chunk_frames": 8,
+    "bridge_match_threshold": 0.28,
+    "max_bridge_bbox_width_ratio": 0.2,
+    "max_bridge_bbox_height_ratio": 0.16,
+    "max_temporal_vote_gap_frames": 90,
+    "min_confidence": 0.35,
+    "text_similarity_threshold": 0.8,
+    "iou_threshold": 0.12,
+    "exposure_threshold": 0.3,
+    "slow_motion_split_px": 10,
+    "slow_motion_min_detections": 5,
+    "slow_motion_window": 5,
+    "stationary_label_max_gap_frames": 8,
+    "stationary_label_max_center_shift_px": 5,
+    "stationary_label_min_bbox_coverage": 0.78,
+    "cover_padding_px": 8,
+    "single_char_min_evidence_ratio": 0.45,
+    "single_char_min_duration_frames": 9,
+    "keep_low_evidence_single_char": false,
+    "short_label_min_duration_frames": 12,
+    "short_label_min_evidence_ratio": 0.6,
+    "keep_low_evidence_short_label": false,
+    "line_gap_factor": 0.8,
+    "max_line_gap_height_ratio": 0.8,
+    "max_line_width_ratio": 0.68,
+    "block_vertical_gap_factor": 1.35,
+    "min_block_horizontal_overlap": 0.18,
+    "max_block_width_ratio": 0.72,
+    "min_region_contrast": 14,
+    "keep_watermark_handles": false,
+    "suppress_composite_label_detections": true,
+    "composite_label_y_ratio": 0.62,
+    "max_composite_label_width_ratio": 0.22,
+    "small_text_roi_pass": true,
+    "small_text_roi_scale": 2,
+    "small_text_roi_every_frames": 4,
+    "suppress_tiny_ui_text": true,
+    "tiny_ui_max_height_ratio": 0.065,
+    "min_segment_detections": 2,
+    "scene_threshold": 38,
+    "reuse_unchanged_frames": true,
+    "unchanged_frame_threshold": 1.2,
+    "unchanged_local_threshold": 8,
+    "unchanged_text_roi_threshold": 6,
+    "progress_every_frames": 300,
+    "include_non_cjk": false
+  },
+  "frames": [
+    {
+      "video": "vd1_test_v5.mp4",
+      "frame": 77,
+      "width": 1080,
+      "height": 1440,
+      "detections": [
+        {
+          "text": "见见，我喜欢你",
+          "bbox": {
+            "x": 502,
+            "y": 558,
+            "width": 366,
+            "height": 67
+          },
+          "confidence": 0.9896115064620972,
+          "frame": 77,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "*我",
+          "bbox": {
+            "x": 688,
+            "y": 900,
+            "width": 93,
+            "height": 73
+          },
+          "confidence": 0.7341176271438599,
+          "frame": 77,
+          "shot_index": 0,
+          "source": "ocr"
+        }
+      ],
+      "old_final": [
+        {
+          "text": "见见，我喜欢你",
+          "bbox": {
+            "x": 502,
+            "y": 558,
+            "width": 366,
+            "height": 67
+          },
+          "confidence": 0.9896115064620972,
+          "frame": 77,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "*我",
+          "bbox": {
+            "x": 688,
+            "y": 900,
+            "width": 93,
+            "height": 73
+          },
+          "confidence": 0.7341176271438599,
+          "frame": 77,
+          "shot_index": 0,
+          "source": "ocr"
+        }
+      ]
+    },
+    {
+      "video": "vd1_test_v5.mp4",
+      "frame": 118,
+      "width": 1080,
+      "height": 1440,
+      "detections": [
+        {
+          "text": "见见，我喜欢你",
+          "bbox": {
+            "x": 345,
+            "y": 571,
+            "width": 367,
+            "height": 90
+          },
+          "confidence": 0.9564118385314941,
+          "frame": 118,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "顾明见",
+          "bbox": {
+            "x": 258,
+            "y": 897,
+            "width": 158,
+            "height": 57
+          },
+          "confidence": 0.9984576106071472,
+          "frame": 118,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "*我",
+          "bbox": {
+            "x": 552,
+            "y": 917,
+            "width": 103,
+            "height": 80
+          },
+          "confidence": 0.9083518981933594,
+          "frame": 118,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "（男主）",
+          "bbox": {
+            "x": 266,
+            "y": 947,
+            "width": 143,
+            "height": 61
+          },
+          "confidence": 0.9797773957252502,
+          "frame": 118,
+          "shot_index": 0,
+          "source": "ocr"
+        }
+      ],
+      "old_final": [
+        {
+          "text": "见见，我喜欢你",
+          "bbox": {
+            "x": 345,
+            "y": 571,
+            "width": 367,
+            "height": 90
+          },
+          "confidence": 0.9564118385314941,
+          "frame": 118,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "顾明见",
+          "bbox": {
+            "x": 258,
+            "y": 897,
+            "width": 158,
+            "height": 57
+          },
+          "confidence": 0.9984576106071472,
+          "frame": 118,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "*我",
+          "bbox": {
+            "x": 552,
+            "y": 917,
+            "width": 103,
+            "height": 80
+          },
+          "confidence": 0.9083518981933594,
+          "frame": 118,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "（男主）",
+          "bbox": {
+            "x": 266,
+            "y": 947,
+            "width": 143,
+            "height": 61
+          },
+          "confidence": 0.9797773957252502,
+          "frame": 118,
+          "shot_index": 0,
+          "source": "ocr"
+        }
+      ]
+    },
+    {
+      "video": "vd1_test_v5.mp4",
+      "frame": 120,
+      "width": 1080,
+      "height": 1440,
+      "detections": [
+        {
+          "text": "见见，",
+          "bbox": {
+            "x": 340,
+            "y": 589,
+            "width": 177,
+            "height": 71
+          },
+          "confidence": 0.944695234298706,
+          "frame": 120,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "我喜欢你",
+          "bbox": {
+            "x": 485,
+            "y": 575,
+            "width": 216,
+            "height": 72
+          },
+          "confidence": 0.9953806400299072,
+          "frame": 120,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "顾明见",
+          "bbox": {
+            "x": 258,
+            "y": 897,
+            "width": 158,
+            "height": 57
+          },
+          "confidence": 0.998453676700592,
+          "frame": 120,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "*我",
+          "bbox": {
+            "x": 546,
+            "y": 917,
+            "width": 102,
+            "height": 80
+          },
+          "confidence": 0.8772906064987183,
+          "frame": 120,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "（男主）",
+          "bbox": {
+            "x": 267,
+            "y": 947,
+            "width": 142,
+            "height": 61
+          },
+          "confidence": 0.9834449291229248,
+          "frame": 120,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "我喜",
+          "bbox": {
+            "x": 489,
+            "y": 582,
+            "width": 115,
+            "height": 68
+          },
+          "confidence": 0.9990090131759644,
+          "frame": 120,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "见见，",
+          "bbox": {
+            "x": 342,
+            "y": 594,
+            "width": 130,
+            "height": 68
+          },
+          "confidence": 0.9696710705757141,
+          "frame": 120,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "顾明见",
+          "bbox": {
+            "x": 258,
+            "y": 894,
+            "width": 159,
+            "height": 61
+          },
+          "confidence": 0.9984647631645203,
+          "frame": 120,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "E￥",
+          "bbox": {
+            "x": 561,
+            "y": 935,
+            "width": 40,
+            "height": 25
+          },
+          "confidence": 0.6703526973724365,
+          "frame": 120,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "（男主）",
+          "bbox": {
+            "x": 263,
+            "y": 947,
+            "width": 148,
+            "height": 62
+          },
+          "confidence": 0.9809141159057617,
+          "frame": 120,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "我喜欢你",
+          "bbox": {
+            "x": 488,
+            "y": 569,
+            "width": 220,
+            "height": 84
+          },
+          "confidence": 0.9962194561958313,
+          "frame": 120,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "*我",
+          "bbox": {
+            "x": 549,
+            "y": 921,
+            "width": 98,
+            "height": 73
+          },
+          "confidence": 0.946111798286438,
+          "frame": 120,
+          "shot_index": 0,
+          "source": "ocr"
+        }
+      ],
+      "old_final": [
+        {
+          "text": "顾明见",
+          "bbox": {
+            "x": 258,
+            "y": 894,
+            "width": 159,
+            "height": 61
+          },
+          "confidence": 0.9984647631645203,
+          "frame": 120,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "*我",
+          "bbox": {
+            "x": 549,
+            "y": 921,
+            "width": 98,
+            "height": 73
+          },
+          "confidence": 0.946111798286438,
+          "frame": 120,
+          "shot_index": 0,
+          "source": "ocr"
+        }
+      ]
+    },
+    {
+      "video": "vd1_test_v5.mp4",
+      "frame": 123,
+      "width": 1080,
+      "height": 1440,
+      "detections": [
+        {
+          "text": "见见，",
+          "bbox": {
+            "x": 331,
+            "y": 592,
+            "width": 153,
+            "height": 70
+          },
+          "confidence": 0.918781578540802,
+          "frame": 123,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "我喜欢你",
+          "bbox": {
+            "x": 480,
+            "y": 576,
+            "width": 216,
+            "height": 73
+          },
+          "confidence": 0.9940616488456726,
+          "frame": 123,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "顾明见",
+          "bbox": {
+            "x": 259,
+            "y": 897,
+            "width": 157,
+            "height": 57
+          },
+          "confidence": 0.9983612895011902,
+          "frame": 123,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "*我",
+          "bbox": {
+            "x": 543,
+            "y": 923,
+            "width": 97,
+            "height": 71
+          },
+          "confidence": 0.934451699256897,
+          "frame": 123,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "（男主）",
+          "bbox": {
+            "x": 267,
+            "y": 947,
+            "width": 142,
+            "height": 61
+          },
+          "confidence": 0.9833663702011108,
+          "frame": 123,
+          "shot_index": 0,
+          "source": "ocr"
+        }
+      ],
+      "old_final": [
+        {
+          "text": "我喜欢你",
+          "bbox": {
+            "x": 480,
+            "y": 576,
+            "width": 216,
+            "height": 73
+          },
+          "confidence": 0.9940616488456726,
+          "frame": 123,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "顾明见",
+          "bbox": {
+            "x": 259,
+            "y": 897,
+            "width": 157,
+            "height": 57
+          },
+          "confidence": 0.9983612895011902,
+          "frame": 123,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "*我",
+          "bbox": {
+            "x": 543,
+            "y": 923,
+            "width": 97,
+            "height": 71
+          },
+          "confidence": 0.934451699256897,
+          "frame": 123,
+          "shot_index": 0,
+          "source": "ocr"
+        }
+      ]
+    },
+    {
+      "video": "vd1_test_v5.mp4",
+      "frame": 149,
+      "width": 1080,
+      "height": 1440,
+      "detections": [
+        {
+          "text": "希希，我喜欢你",
+          "bbox": {
+            "x": 507,
+            "y": 559,
+            "width": 356,
+            "height": 61
+          },
+          "confidence": 0.9966749548912048,
+          "frame": 149,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "顾明见",
+          "bbox": {
+            "x": 657,
+            "y": 881,
+            "width": 157,
+            "height": 57
+          },
+          "confidence": 0.998291552066803,
+          "frame": 149,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "顾明见",
+          "bbox": {
+            "x": 259,
+            "y": 897,
+            "width": 157,
+            "height": 56
+          },
+          "confidence": 0.9990621209144592,
+          "frame": 149,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "（男主）",
+          "bbox": {
+            "x": 664,
+            "y": 933,
+            "width": 142,
+            "height": 60
+          },
+          "confidence": 0.9858161211013794,
+          "frame": 149,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "（男主）",
+          "bbox": {
+            "x": 261,
+            "y": 946,
+            "width": 149,
+            "height": 64
+          },
+          "confidence": 0.9308106899261475,
+          "frame": 149,
+          "shot_index": 0,
+          "source": "ocr"
+        }
+      ],
+      "old_final": [
+        {
+          "text": "希希，我喜欢你",
+          "bbox": {
+            "x": 507,
+            "y": 559,
+            "width": 356,
+            "height": 61
+          },
+          "confidence": 0.9966749548912048,
+          "frame": 149,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "顾明见",
+          "bbox": {
+            "x": 657,
+            "y": 881,
+            "width": 157,
+            "height": 57
+          },
+          "confidence": 0.998291552066803,
+          "frame": 149,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "顾明见",
+          "bbox": {
+            "x": 259,
+            "y": 897,
+            "width": 157,
+            "height": 56
+          },
+          "confidence": 0.9990621209144592,
+          "frame": 149,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "（男主）",
+          "bbox": {
+            "x": 664,
+            "y": 933,
+            "width": 142,
+            "height": 60
+          },
+          "confidence": 0.9858161211013794,
+          "frame": 149,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "（男主）",
+          "bbox": {
+            "x": 261,
+            "y": 946,
+            "width": 149,
+            "height": 64
+          },
+          "confidence": 0.9308106899261475,
+          "frame": 149,
+          "shot_index": 0,
+          "source": "ocr"
+        }
+      ]
+    },
+    {
+      "video": "vd1_test_v5.mp4",
+      "frame": 150,
+      "width": 1080,
+      "height": 1440,
+      "detections": [
+        {
+          "text": "希希，我喜欢你",
+          "bbox": {
+            "x": 504,
+            "y": 562,
+            "width": 357,
+            "height": 60
+          },
+          "confidence": 0.9960842728614807,
+          "frame": 150,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "顾明见",
+          "bbox": {
+            "x": 654,
+            "y": 881,
+            "width": 155,
+            "height": 57
+          },
+          "confidence": 0.9985385537147522,
+          "frame": 150,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "乔希",
+          "bbox": {
+            "x": 289,
+            "y": 915,
+            "width": 118,
+            "height": 69
+          },
+          "confidence": 0.9974594116210938,
+          "frame": 150,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "（男主）",
+          "bbox": {
+            "x": 660,
+            "y": 933,
+            "width": 142,
+            "height": 61
+          },
+          "confidence": 0.9826763272285461,
+          "frame": 150,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "（女主）",
+          "bbox": {
+            "x": 277,
+            "y": 972,
+            "width": 144,
+            "height": 64
+          },
+          "confidence": 0.9349914789199829,
+          "frame": 150,
+          "shot_index": 0,
+          "source": "ocr"
+        }
+      ],
+      "old_final": [
+        {
+          "text": "希希，我喜欢你",
+          "bbox": {
+            "x": 504,
+            "y": 562,
+            "width": 357,
+            "height": 60
+          },
+          "confidence": 0.9960842728614807,
+          "frame": 150,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "顾明见",
+          "bbox": {
+            "x": 654,
+            "y": 881,
+            "width": 155,
+            "height": 57
+          },
+          "confidence": 0.9985385537147522,
+          "frame": 150,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "乔希",
+          "bbox": {
+            "x": 289,
+            "y": 915,
+            "width": 118,
+            "height": 69
+          },
+          "confidence": 0.9974594116210938,
+          "frame": 150,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "（男主）",
+          "bbox": {
+            "x": 660,
+            "y": 933,
+            "width": 142,
+            "height": 61
+          },
+          "confidence": 0.9826763272285461,
+          "frame": 150,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "（女主）",
+          "bbox": {
+            "x": 277,
+            "y": 972,
+            "width": 144,
+            "height": 64
+          },
+          "confidence": 0.9349914789199829,
+          "frame": 150,
+          "shot_index": 0,
+          "source": "ocr"
+        }
+      ]
+    },
+    {
+      "video": "vd1_test_v5.mp4",
+      "frame": 252,
+      "width": 1080,
+      "height": 1440,
+      "detections": [
+        {
+          "text": "加我一个吧",
+          "bbox": {
+            "x": 575,
+            "y": 579,
+            "width": 257,
+            "height": 55
+          },
+          "confidence": 0.999176025390625,
+          "frame": 252,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "咱们仁好好过日子",
+          "bbox": {
+            "x": 503,
+            "y": 633,
+            "width": 403,
+            "height": 54
+          },
+          "confidence": 0.9519087076187134,
+          "frame": 252,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "乔希",
+          "bbox": {
+            "x": 197,
+            "y": 923,
+            "width": 111,
+            "height": 63
+          },
+          "confidence": 0.998981773853302,
+          "frame": 252,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "顾明见",
+          "bbox": {
+            "x": 435,
+            "y": 921,
+            "width": 161,
+            "height": 62
+          },
+          "confidence": 0.9983921647071838,
+          "frame": 252,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "（女主）",
+          "bbox": {
+            "x": 181,
+            "y": 977,
+            "width": 143,
+            "height": 64
+          },
+          "confidence": 0.9621366858482361,
+          "frame": 252,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "（男主）",
+          "bbox": {
+            "x": 448,
+            "y": 975,
+            "width": 141,
+            "height": 61
+          },
+          "confidence": 0.9853459000587463,
+          "frame": 252,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "*我",
+          "bbox": {
+            "x": 732,
+            "y": 976,
+            "width": 92,
+            "height": 73
+          },
+          "confidence": 0.9478788375854492,
+          "frame": 252,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "力",
+          "bbox": {
+            "x": 575,
+            "y": 581,
+            "width": 29,
+            "height": 50
+          },
+          "confidence": 0.9978179931640625,
+          "frame": 252,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "咱们",
+          "bbox": {
+            "x": 499,
+            "y": 629,
+            "width": 105,
+            "height": 62
+          },
+          "confidence": 0.999241828918457,
+          "frame": 252,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "乔希",
+          "bbox": {
+            "x": 195,
+            "y": 922,
+            "width": 113,
+            "height": 66
+          },
+          "confidence": 0.9989286661148071,
+          "frame": 252,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "顾明见",
+          "bbox": {
+            "x": 440,
+            "y": 925,
+            "width": 154,
+            "height": 55
+          },
+          "confidence": 0.9982073903083801,
+          "frame": 252,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "（女主）",
+          "bbox": {
+            "x": 180,
+            "y": 978,
+            "width": 146,
+            "height": 62
+          },
+          "confidence": 0.9676247835159302,
+          "frame": 252,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "（男主）",
+          "bbox": {
+            "x": 443,
+            "y": 975,
+            "width": 148,
+            "height": 59
+          },
+          "confidence": 0.9901677370071411,
+          "frame": 252,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "加我一个吧",
+          "bbox": {
+            "x": 574,
+            "y": 578,
+            "width": 261,
+            "height": 58
+          },
+          "confidence": 0.9600585103034973,
+          "frame": 252,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "咱们仁好好过日子",
+          "bbox": {
+            "x": 500,
+            "y": 629,
+            "width": 412,
+            "height": 61
+          },
+          "confidence": 0.9597699642181396,
+          "frame": 252,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "页明见",
+          "bbox": {
+            "x": 475,
+            "y": 925,
+            "width": 117,
+            "height": 55
+          },
+          "confidence": 0.9875220656394958,
+          "frame": 252,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "男主）",
+          "bbox": {
+            "x": 475,
+            "y": 975,
+            "width": 116,
+            "height": 60
+          },
+          "confidence": 0.9918103218078613,
+          "frame": 252,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "我",
+          "bbox": {
+            "x": 758,
+            "y": 984,
+            "width": 61,
+            "height": 59
+          },
+          "confidence": 0.9995064735412598,
+          "frame": 252,
+          "shot_index": 0,
+          "source": "ocr"
+        }
+      ],
+      "old_final": [
+        {
+          "text": "加我一个吧",
+          "bbox": {
+            "x": 575,
+            "y": 579,
+            "width": 257,
+            "height": 55
+          },
+          "confidence": 0.999176025390625,
+          "frame": 252,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "顾明见",
+          "bbox": {
+            "x": 435,
+            "y": 921,
+            "width": 161,
+            "height": 62
+          },
+          "confidence": 0.9983921647071838,
+          "frame": 252,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "乔希",
+          "bbox": {
+            "x": 197,
+            "y": 923,
+            "width": 111,
+            "height": 63
+          },
+          "confidence": 0.998981773853302,
+          "frame": 252,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "（女主）",
+          "bbox": {
+            "x": 180,
+            "y": 978,
+            "width": 146,
+            "height": 62
+          },
+          "confidence": 0.9676247835159302,
+          "frame": 252,
+          "shot_index": 0,
+          "source": "ocr"
+        }
+      ]
+    },
+    {
+      "video": "vd1_test_v5.mp4",
+      "frame": 280,
+      "width": 1080,
+      "height": 1440,
+      "detections": [
+        {
+          "text": "加我一个吧",
+          "bbox": {
+            "x": 573,
+            "y": 576,
+            "width": 260,
+            "height": 60
+          },
+          "confidence": 0.9993950724601746,
+          "frame": 280,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "咱们仁好好过日子",
+          "bbox": {
+            "x": 503,
+            "y": 633,
+            "width": 403,
+            "height": 54
+          },
+          "confidence": 0.9523850679397583,
+          "frame": 280,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "乔希",
+          "bbox": {
+            "x": 195,
+            "y": 920,
+            "width": 113,
+            "height": 68
+          },
+          "confidence": 0.9989597201347351,
+          "frame": 280,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "顾明见",
+          "bbox": {
+            "x": 435,
+            "y": 921,
+            "width": 162,
+            "height": 62
+          },
+          "confidence": 0.9984080195426941,
+          "frame": 280,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "（女主）",
+          "bbox": {
+            "x": 181,
+            "y": 977,
+            "width": 143,
+            "height": 64
+          },
+          "confidence": 0.9606658220291138,
+          "frame": 280,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "（男主）",
+          "bbox": {
+            "x": 449,
+            "y": 975,
+            "width": 140,
+            "height": 61
+          },
+          "confidence": 0.9870444536209106,
+          "frame": 280,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "*我",
+          "bbox": {
+            "x": 732,
+            "y": 976,
+            "width": 92,
+            "height": 73
+          },
+          "confidence": 0.9469157457351685,
+          "frame": 280,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "力",
+          "bbox": {
+            "x": 575,
+            "y": 582,
+            "width": 29,
+            "height": 49
+          },
+          "confidence": 0.9979391694068909,
+          "frame": 280,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "咱们",
+          "bbox": {
+            "x": 499,
+            "y": 628,
+            "width": 105,
+            "height": 64
+          },
+          "confidence": 0.9981371164321899,
+          "frame": 280,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "乔希",
+          "bbox": {
+            "x": 195,
+            "y": 922,
+            "width": 112,
+            "height": 66
+          },
+          "confidence": 0.9990491271018982,
+          "frame": 280,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "顾明见",
+          "bbox": {
+            "x": 440,
+            "y": 925,
+            "width": 154,
+            "height": 55
+          },
+          "confidence": 0.9980111718177795,
+          "frame": 280,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "（女主）",
+          "bbox": {
+            "x": 181,
+            "y": 979,
+            "width": 144,
+            "height": 61
+          },
+          "confidence": 0.9706979393959045,
+          "frame": 280,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "（男主）",
+          "bbox": {
+            "x": 443,
+            "y": 976,
+            "width": 147,
+            "height": 58
+          },
+          "confidence": 0.9889300465583801,
+          "frame": 280,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "加我一个吧",
+          "bbox": {
+            "x": 574,
+            "y": 578,
+            "width": 261,
+            "height": 58
+          },
+          "confidence": 0.9935604333877563,
+          "frame": 280,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "咱们仁好好过日子",
+          "bbox": {
+            "x": 500,
+            "y": 628,
+            "width": 412,
+            "height": 63
+          },
+          "confidence": 0.9511954188346863,
+          "frame": 280,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "页明见",
+          "bbox": {
+            "x": 475,
+            "y": 925,
+            "width": 117,
+            "height": 55
+          },
+          "confidence": 0.9854868054389954,
+          "frame": 280,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "男主）",
+          "bbox": {
+            "x": 475,
+            "y": 975,
+            "width": 116,
+            "height": 60
+          },
+          "confidence": 0.992185115814209,
+          "frame": 280,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "我",
+          "bbox": {
+            "x": 758,
+            "y": 984,
+            "width": 61,
+            "height": 59
+          },
+          "confidence": 0.9995027780532837,
+          "frame": 280,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "*",
+          "bbox": {
+            "x": 743,
+            "y": 991,
+            "width": 20,
+            "height": 24
+          },
+          "confidence": 0.6879428029060364,
+          "frame": 280,
+          "shot_index": 0,
+          "source": "ocr"
+        }
+      ],
+      "old_final": [
+        {
+          "text": "加我一个吧",
+          "bbox": {
+            "x": 573,
+            "y": 576,
+            "width": 260,
+            "height": 60
+          },
+          "confidence": 0.9993950724601746,
+          "frame": 280,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "顾明见",
+          "bbox": {
+            "x": 435,
+            "y": 921,
+            "width": 162,
+            "height": 62
+          },
+          "confidence": 0.9984080195426941,
+          "frame": 280,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "乔希",
+          "bbox": {
+            "x": 195,
+            "y": 922,
+            "width": 112,
+            "height": 66
+          },
+          "confidence": 0.9990491271018982,
+          "frame": 280,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "（女主）",
+          "bbox": {
+            "x": 181,
+            "y": 979,
+            "width": 144,
+            "height": 61
+          },
+          "confidence": 0.9706979393959045,
+          "frame": 280,
+          "shot_index": 0,
+          "source": "ocr"
+        }
+      ]
+    },
+    {
+      "video": "vd1_test_v5.mp4",
+      "frame": 325,
+      "width": 1080,
+      "height": 1440,
+      "detections": [
+        {
+          "text": "衮",
+          "bbox": {
+            "x": 507,
+            "y": 539,
+            "width": 69,
+            "height": 66
+          },
+          "confidence": 0.7375624179840088,
+          "frame": 325,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "乔希",
+          "bbox": {
+            "x": 195,
+            "y": 921,
+            "width": 113,
+            "height": 66
+          },
+          "confidence": 0.9991021752357483,
+          "frame": 325,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "顾明见",
+          "bbox": {
+            "x": 438,
+            "y": 922,
+            "width": 158,
+            "height": 60
+          },
+          "confidence": 0.9993149638175964,
+          "frame": 325,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "（女主）",
+          "bbox": {
+            "x": 179,
+            "y": 976,
+            "width": 145,
+            "height": 66
+          },
+          "confidence": 0.9452289342880249,
+          "frame": 325,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "（男主）",
+          "bbox": {
+            "x": 448,
+            "y": 975,
+            "width": 140,
+            "height": 61
+          },
+          "confidence": 0.9849787354469299,
+          "frame": 325,
+          "shot_index": 0,
+          "source": "ocr"
+        }
+      ],
+      "old_final": [
+        {
+          "text": "乔希",
+          "bbox": {
+            "x": 195,
+            "y": 921,
+            "width": 113,
+            "height": 66
+          },
+          "confidence": 0.9991021752357483,
+          "frame": 325,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "顾明见",
+          "bbox": {
+            "x": 438,
+            "y": 922,
+            "width": 158,
+            "height": 60
+          },
+          "confidence": 0.9993149638175964,
+          "frame": 325,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "（女主）",
+          "bbox": {
+            "x": 179,
+            "y": 976,
+            "width": 145,
+            "height": 66
+          },
+          "confidence": 0.9452289342880249,
+          "frame": 325,
+          "shot_index": 0,
+          "source": "ocr"
+        }
+      ]
+    },
+    {
+      "video": "vd1_test_v5.mp4",
+      "frame": 380,
+      "width": 1080,
+      "height": 1440,
+      "detections": [
+        {
+          "text": "江序",
+          "bbox": {
+            "x": 494,
+            "y": 875,
+            "width": 107,
+            "height": 30
+          },
+          "confidence": 0.950095534324646,
+          "frame": 380,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "反派",
+          "bbox": {
+            "x": 480,
+            "y": 898,
+            "width": 121,
+            "height": 29
+          },
+          "confidence": 0.8075450658798218,
+          "frame": 380,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "江房",
+          "bbox": {
+            "x": 490,
+            "y": 873,
+            "width": 114,
+            "height": 38
+          },
+          "confidence": 0.7866008877754211,
+          "frame": 380,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "（后派）",
+          "bbox": {
+            "x": 481,
+            "y": 893,
+            "width": 144,
+            "height": 38
+          },
+          "confidence": 0.7896444201469421,
+          "frame": 380,
+          "shot_index": 0,
+          "source": "ocr"
+        }
+      ],
+      "old_final": []
+    },
+    {
+      "video": "vd2_test_v5.mp4",
+      "frame": 0,
+      "width": 1080,
+      "height": 1440,
+      "detections": [
+        {
+          "text": "让姐妹们久等了",
+          "bbox": {
+            "x": 393,
+            "y": 466,
+            "width": 290,
+            "height": 47
+          },
+          "confidence": 0.9985601305961609,
+          "frame": 0,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "宜修",
+          "bbox": {
+            "x": 454,
+            "y": 794,
+            "width": 104,
+            "height": 55
+          },
+          "confidence": 0.9983931183815002,
+          "frame": 0,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "年世兰",
+          "bbox": {
+            "x": 702,
+            "y": 910,
+            "width": 127,
+            "height": 53
+          },
+          "confidence": 0.9991065859794617,
+          "frame": 0,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "李侧福晋",
+          "bbox": {
+            "x": 167,
+            "y": 926,
+            "width": 160,
+            "height": 49
+          },
+          "confidence": 0.965901255607605,
+          "frame": 0,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "（华妃）",
+          "bbox": {
+            "x": 710,
+            "y": 954,
+            "width": 113,
+            "height": 54
+          },
+          "confidence": 0.9426013231277466,
+          "frame": 0,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "（齐妃）",
+          "bbox": {
+            "x": 186,
+            "y": 968,
+            "width": 114,
+            "height": 47
+          },
+          "confidence": 0.8496429920196533,
+          "frame": 0,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "宜修",
+          "bbox": {
+            "x": 454,
+            "y": 793,
+            "width": 103,
+            "height": 57
+          },
+          "confidence": 0.9970112442970276,
+          "frame": 0,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "李侧福晋",
+          "bbox": {
+            "x": 170,
+            "y": 929,
+            "width": 152,
+            "height": 43
+          },
+          "confidence": 0.9921194314956665,
+          "frame": 0,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "（齐妃）",
+          "bbox": {
+            "x": 190,
+            "y": 968,
+            "width": 116,
+            "height": 46
+          },
+          "confidence": 0.9739762544631958,
+          "frame": 0,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "宜修",
+          "bbox": {
+            "x": 475,
+            "y": 794,
+            "width": 81,
+            "height": 54
+          },
+          "confidence": 0.9932239651679993,
+          "frame": 0,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "年世兰",
+          "bbox": {
+            "x": 707,
+            "y": 911,
+            "width": 122,
+            "height": 50
+          },
+          "confidence": 0.9956917762756348,
+          "frame": 0,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "（华妃）",
+          "bbox": {
+            "x": 710,
+            "y": 953,
+            "width": 116,
+            "height": 56
+          },
+          "confidence": 0.9561527371406555,
+          "frame": 0,
+          "shot_index": 0,
+          "source": "ocr"
+        }
+      ],
+      "old_final": [
+        {
+          "text": "让姐妹们久等了",
+          "bbox": {
+            "x": 393,
+            "y": 466,
+            "width": 290,
+            "height": 47
+          },
+          "confidence": 0.9985601305961609,
+          "frame": 0,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "宜修",
+          "bbox": {
+            "x": 454,
+            "y": 794,
+            "width": 104,
+            "height": 55
+          },
+          "confidence": 0.9983931183815002,
+          "frame": 0,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "年世兰",
+          "bbox": {
+            "x": 702,
+            "y": 910,
+            "width": 127,
+            "height": 53
+          },
+          "confidence": 0.9991065859794617,
+          "frame": 0,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "李侧福晋",
+          "bbox": {
+            "x": 170,
+            "y": 929,
+            "width": 152,
+            "height": 43
+          },
+          "confidence": 0.9921194314956665,
+          "frame": 0,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "（华妃）",
+          "bbox": {
+            "x": 710,
+            "y": 953,
+            "width": 116,
+            "height": 56
+          },
+          "confidence": 0.9561527371406555,
+          "frame": 0,
+          "shot_index": 0,
+          "source": "ocr"
+        }
+      ]
+    },
+    {
+      "video": "vd2_test_v5.mp4",
+      "frame": 143,
+      "width": 1080,
+      "height": 1440,
+      "detections": [
+        {
+          "text": "你*#$%&*@！",
+          "bbox": {
+            "x": 586,
+            "y": 544,
+            "width": 245,
+            "height": 51
+          },
+          "confidence": 0.9550319314002991,
+          "frame": 143,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "你*#$%&*@！",
+          "bbox": {
+            "x": 210,
+            "y": 572,
+            "width": 247,
+            "height": 48
+          },
+          "confidence": 0.9386385679244995,
+          "frame": 143,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "李侧福晋",
+          "bbox": {
+            "x": 212,
+            "y": 990,
+            "width": 161,
+            "height": 48
+          },
+          "confidence": 0.992253303527832,
+          "frame": 143,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "年世兰",
+          "bbox": {
+            "x": 654,
+            "y": 998,
+            "width": 122,
+            "height": 46
+          },
+          "confidence": 0.9992817044258118,
+          "frame": 143,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "（齐妃）",
+          "bbox": {
+            "x": 236,
+            "y": 1030,
+            "width": 109,
+            "height": 48
+          },
+          "confidence": 0.9611778259277344,
+          "frame": 143,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "（华妃）",
+          "bbox": {
+            "x": 660,
+            "y": 1038,
+            "width": 112,
+            "height": 51
+          },
+          "confidence": 0.9553407430648804,
+          "frame": 143,
+          "shot_index": 0,
+          "source": "ocr"
+        }
+      ],
+      "old_final": [
+        {
+          "text": "李侧福晋",
+          "bbox": {
+            "x": 212,
+            "y": 990,
+            "width": 161,
+            "height": 48
+          },
+          "confidence": 0.992253303527832,
+          "frame": 143,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "年世兰",
+          "bbox": {
+            "x": 654,
+            "y": 998,
+            "width": 122,
+            "height": 46
+          },
+          "confidence": 0.9992817044258118,
+          "frame": 143,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "（华妃）",
+          "bbox": {
+            "x": 660,
+            "y": 1038,
+            "width": 112,
+            "height": 51
+          },
+          "confidence": 0.9553407430648804,
+          "frame": 143,
+          "shot_index": 0,
+          "source": "ocr"
+        }
+      ]
+    },
+    {
+      "video": "vd2_test_v5.mp4",
+      "frame": 202,
+      "width": 1080,
+      "height": 1440,
+      "detections": [
+        {
+          "text": "这么热闹的画面",
+          "bbox": {
+            "x": 342,
+            "y": 559,
+            "width": 300,
+            "height": 48
+          },
+          "confidence": 0.9953240752220154,
+          "frame": 202,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "我竟然看不到",
+          "bbox": {
+            "x": 364,
+            "y": 608,
+            "width": 258,
+            "height": 45
+          },
+          "confidence": 0.9863083958625793,
+          "frame": 202,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "*我",
+          "bbox": {
+            "x": 444,
+            "y": 1000,
+            "width": 84,
+            "height": 62
+          },
+          "confidence": 0.9349200129508972,
+          "frame": 202,
+          "shot_index": 0,
+          "source": "ocr"
+        }
+      ],
+      "old_final": [
+        {
+          "text": "这么热闹的画面\n我竟然看不到",
+          "bbox": {
+            "x": 342,
+            "y": 559,
+            "width": 300,
+            "height": 94
+          },
+          "confidence": 0.9908162355422974,
+          "frame": 202,
+          "shot_index": 0,
+          "source": "ocr"
+        }
+      ]
+    },
+    {
+      "video": "vd2_test_v5.mp4",
+      "frame": 267,
+      "width": 1080,
+      "height": 1440,
+      "detections": [
+        {
+          "text": "不要吵了",
+          "bbox": {
+            "x": 447,
+            "y": 474,
+            "width": 181,
+            "height": 49
+          },
+          "confidence": 0.9959254264831543,
+          "frame": 267,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "两位妹妹都没错",
+          "bbox": {
+            "x": 391,
+            "y": 518,
+            "width": 297,
+            "height": 50
+          },
+          "confidence": 0.9862565994262695,
+          "frame": 267,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "宜修",
+          "bbox": {
+            "x": 475,
+            "y": 959,
+            "width": 106,
+            "height": 59
+          },
+          "confidence": 0.9987323880195618,
+          "frame": 267,
+          "shot_index": 0,
+          "source": "ocr"
+        }
+      ],
+      "old_final": [
+        {
+          "text": "不要吵了\n两位妹妹都没错",
+          "bbox": {
+            "x": 391,
+            "y": 474,
+            "width": 297,
+            "height": 94
+          },
+          "confidence": 0.9910910129547119,
+          "frame": 267,
+          "shot_index": 0,
+          "source": "ocr"
+        }
+      ]
+    },
+    {
+      "video": "vd2_test_v5.mp4",
+      "frame": 348,
+      "width": 1080,
+      "height": 1440,
+      "detections": [
+        {
+          "text": "李侧福晋",
+          "bbox": {
+            "x": 197,
+            "y": 878,
+            "width": 162,
+            "height": 48
+          },
+          "confidence": 0.993436336517334,
+          "frame": 348,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "年世兰",
+          "bbox": {
+            "x": 693,
+            "y": 867,
+            "width": 123,
+            "height": 49
+          },
+          "confidence": 0.9987208247184753,
+          "frame": 348,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "（齐妃）",
+          "bbox": {
+            "x": 217,
+            "y": 918,
+            "width": 119,
+            "height": 50
+          },
+          "confidence": 0.9689640402793884,
+          "frame": 348,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "（华妃）",
+          "bbox": {
+            "x": 699,
+            "y": 909,
+            "width": 112,
+            "height": 51
+          },
+          "confidence": 0.9221751689910889,
+          "frame": 348,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "李侧福晋",
+          "bbox": {
+            "x": 198,
+            "y": 878,
+            "width": 159,
+            "height": 46
+          },
+          "confidence": 0.9908193945884705,
+          "frame": 348,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "（齐妃）",
+          "bbox": {
+            "x": 220,
+            "y": 921,
+            "width": 120,
+            "height": 45
+          },
+          "confidence": 0.9772626161575317,
+          "frame": 348,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "年世兰",
+          "bbox": {
+            "x": 695,
+            "y": 868,
+            "width": 121,
+            "height": 51
+          },
+          "confidence": 0.9993250966072083,
+          "frame": 348,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "（华妃）",
+          "bbox": {
+            "x": 701,
+            "y": 909,
+            "width": 112,
+            "height": 49
+          },
+          "confidence": 0.977353572845459,
+          "frame": 348,
+          "shot_index": 0,
+          "source": "ocr"
+        }
+      ],
+      "old_final": [
+        {
+          "text": "年世兰",
+          "bbox": {
+            "x": 695,
+            "y": 868,
+            "width": 121,
+            "height": 51
+          },
+          "confidence": 0.9993250966072083,
+          "frame": 348,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "李侧福晋",
+          "bbox": {
+            "x": 197,
+            "y": 878,
+            "width": 162,
+            "height": 48
+          },
+          "confidence": 0.993436336517334,
+          "frame": 348,
+          "shot_index": 0,
+          "source": "ocr"
+        }
+      ]
+    },
+    {
+      "video": "vd2_test_v5.mp4",
+      "frame": 372,
+      "width": 1080,
+      "height": 1440,
+      "detections": [
+        {
+          "text": "年世兰",
+          "bbox": {
+            "x": 693,
+            "y": 867,
+            "width": 125,
+            "height": 50
+          },
+          "confidence": 0.9992995262145996,
+          "frame": 372,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "李侧福晋",
+          "bbox": {
+            "x": 197,
+            "y": 878,
+            "width": 162,
+            "height": 48
+          },
+          "confidence": 0.9934914112091064,
+          "frame": 372,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "（齐妃）",
+          "bbox": {
+            "x": 217,
+            "y": 918,
+            "width": 119,
+            "height": 50
+          },
+          "confidence": 0.9692124724388123,
+          "frame": 372,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "（华妃）",
+          "bbox": {
+            "x": 699,
+            "y": 909,
+            "width": 112,
+            "height": 51
+          },
+          "confidence": 0.9343468546867371,
+          "frame": 372,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "李侧福晋",
+          "bbox": {
+            "x": 198,
+            "y": 878,
+            "width": 159,
+            "height": 46
+          },
+          "confidence": 0.9914750456809998,
+          "frame": 372,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "（齐妃）",
+          "bbox": {
+            "x": 220,
+            "y": 921,
+            "width": 120,
+            "height": 45
+          },
+          "confidence": 0.9754112362861633,
+          "frame": 372,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "年世兰",
+          "bbox": {
+            "x": 694,
+            "y": 868,
+            "width": 123,
+            "height": 50
+          },
+          "confidence": 0.9987123608589172,
+          "frame": 372,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "（华妃）",
+          "bbox": {
+            "x": 701,
+            "y": 908,
+            "width": 113,
+            "height": 51
+          },
+          "confidence": 0.9749994277954102,
+          "frame": 372,
+          "shot_index": 0,
+          "source": "ocr"
+        }
+      ],
+      "old_final": [
+        {
+          "text": "年世兰",
+          "bbox": {
+            "x": 693,
+            "y": 867,
+            "width": 125,
+            "height": 50
+          },
+          "confidence": 0.9992995262145996,
+          "frame": 372,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "李侧福晋",
+          "bbox": {
+            "x": 197,
+            "y": 878,
+            "width": 162,
+            "height": 48
+          },
+          "confidence": 0.9934914112091064,
+          "frame": 372,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "（华妃）",
+          "bbox": {
+            "x": 701,
+            "y": 908,
+            "width": 113,
+            "height": 51
+          },
+          "confidence": 0.9749994277954102,
+          "frame": 372,
+          "shot_index": 0,
+          "source": "ocr"
+        }
+      ]
+    },
+    {
+      "video": "vd2_test_v5.mp4",
+      "frame": 400,
+      "width": 1080,
+      "height": 1440,
+      "detections": [
+        {
+          "text": "我今儿得了新首饰",
+          "bbox": {
+            "x": 278,
+            "y": 456,
+            "width": 339,
+            "height": 47
+          },
+          "confidence": 0.9386287927627563,
+          "frame": 400,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "待会送给姐妹们",
+          "bbox": {
+            "x": 297,
+            "y": 500,
+            "width": 301,
+            "height": 47
+          },
+          "confidence": 0.9783662557601929,
+          "frame": 400,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "宜修",
+          "bbox": {
+            "x": 399,
+            "y": 914,
+            "width": 112,
+            "height": 61
+          },
+          "confidence": 0.9991264939308167,
+          "frame": 400,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "宜修",
+          "bbox": {
+            "x": 403,
+            "y": 914,
+            "width": 107,
+            "height": 62
+          },
+          "confidence": 0.9973756670951843,
+          "frame": 400,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "修",
+          "bbox": {
+            "x": 475,
+            "y": 913,
+            "width": 36,
+            "height": 61
+          },
+          "confidence": 0.9518815875053406,
+          "frame": 400,
+          "shot_index": 0,
+          "source": "ocr"
+        }
+      ],
+      "old_final": [
+        {
+          "text": "我今儿得了新首饰\n待会送给姐妹们",
+          "bbox": {
+            "x": 278,
+            "y": 456,
+            "width": 339,
+            "height": 91
+          },
+          "confidence": 0.9584975242614746,
+          "frame": 400,
+          "shot_index": 0,
+          "source": "ocr"
+        }
+      ]
+    },
+    {
+      "video": "vd2_test_v5.mp4",
+      "frame": 523,
+      "width": 1080,
+      "height": 1440,
+      "detections": [
+        {
+          "text": "福晋吃错yao了",
+          "bbox": {
+            "x": 84,
+            "y": 571,
+            "width": 276,
+            "height": 49
+          },
+          "confidence": 0.9905095100402832,
+          "frame": 523,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "她吃错yao了",
+          "bbox": {
+            "x": 602,
+            "y": 574,
+            "width": 233,
+            "height": 55
+          },
+          "confidence": 0.996802031993866,
+          "frame": 523,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "李侧福晋",
+          "bbox": {
+            "x": 88,
+            "y": 943,
+            "width": 160,
+            "height": 47
+          },
+          "confidence": 0.9848872423171997,
+          "frame": 523,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "年世兰",
+          "bbox": {
+            "x": 693,
+            "y": 945,
+            "width": 120,
+            "height": 43
+          },
+          "confidence": 0.999067485332489,
+          "frame": 523,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "（齐妃）",
+          "bbox": {
+            "x": 112,
+            "y": 984,
+            "width": 110,
+            "height": 47
+          },
+          "confidence": 0.9792116284370422,
+          "frame": 523,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "（华妃）",
+          "bbox": {
+            "x": 695,
+            "y": 982,
+            "width": 114,
+            "height": 53
+          },
+          "confidence": 0.9455909132957458,
+          "frame": 523,
+          "shot_index": 0,
+          "source": "ocr"
+        }
+      ],
+      "old_final": [
+        {
+          "text": "福晋吃错yao了",
+          "bbox": {
+            "x": 84,
+            "y": 571,
+            "width": 276,
+            "height": 49
+          },
+          "confidence": 0.9905095100402832,
+          "frame": 523,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "她吃错yao了",
+          "bbox": {
+            "x": 602,
+            "y": 574,
+            "width": 233,
+            "height": 55
+          },
+          "confidence": 0.996802031993866,
+          "frame": 523,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "李侧福晋",
+          "bbox": {
+            "x": 88,
+            "y": 943,
+            "width": 160,
+            "height": 47
+          },
+          "confidence": 0.9848872423171997,
+          "frame": 523,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "年世兰",
+          "bbox": {
+            "x": 693,
+            "y": 945,
+            "width": 120,
+            "height": 43
+          },
+          "confidence": 0.999067485332489,
+          "frame": 523,
+          "shot_index": 0,
+          "source": "ocr"
+        }
+      ]
+    },
+    {
+      "video": "vd3_test_v5.mp4",
+      "frame": 0,
+      "width": 1440,
+      "height": 1080,
+      "detections": [
+        {
+          "text": "听说你当年背叛过",
+          "bbox": {
+            "x": 691,
+            "y": 464,
+            "width": 453,
+            "height": 62
+          },
+          "confidence": 0.9962702393531799,
+          "frame": 0,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "妈妈一次",
+          "bbox": {
+            "x": 798,
+            "y": 520,
+            "width": 236,
+            "height": 69
+          },
+          "confidence": 0.998794674873352,
+          "frame": 0,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "大儿",
+          "bbox": {
+            "x": 694,
+            "y": 773,
+            "width": 132,
+            "height": 73
+          },
+          "confidence": 0.8880067467689514,
+          "frame": 0,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "沈知安",
+          "bbox": {
+            "x": 244,
+            "y": 790,
+            "width": 164,
+            "height": 63
+          },
+          "confidence": 0.9985057711601257,
+          "frame": 0,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "2儿子",
+          "bbox": {
+            "x": 782,
+            "y": 919,
+            "width": 167,
+            "height": 66
+          },
+          "confidence": 0.9080009460449219,
+          "frame": 0,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "小儿子",
+          "bbox": {
+            "x": 898,
+            "y": 968,
+            "width": 171,
+            "height": 69
+          },
+          "confidence": 0.9273908138275146,
+          "frame": 0,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "听说",
+          "bbox": {
+            "x": 688,
+            "y": 463,
+            "width": 118,
+            "height": 65
+          },
+          "confidence": 0.9990026950836182,
+          "frame": 0,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "大儿",
+          "bbox": {
+            "x": 693,
+            "y": 769,
+            "width": 113,
+            "height": 78
+          },
+          "confidence": 0.9368640184402466,
+          "frame": 0,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "沈知安",
+          "bbox": {
+            "x": 243,
+            "y": 787,
+            "width": 168,
+            "height": 69
+          },
+          "confidence": 0.9988948702812195,
+          "frame": 0,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "听说你当年背叛过",
+          "bbox": {
+            "x": 691,
+            "y": 464,
+            "width": 455,
+            "height": 63
+          },
+          "confidence": 0.9888298511505127,
+          "frame": 0,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "妈妈一次",
+          "bbox": {
+            "x": 798,
+            "y": 520,
+            "width": 241,
+            "height": 71
+          },
+          "confidence": 0.998758852481842,
+          "frame": 0,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "大儿",
+          "bbox": {
+            "x": 696,
+            "y": 772,
+            "width": 130,
+            "height": 73
+          },
+          "confidence": 0.9933908581733704,
+          "frame": 0,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "2儿子",
+          "bbox": {
+            "x": 784,
+            "y": 923,
+            "width": 162,
+            "height": 59
+          },
+          "confidence": 0.8673477172851562,
+          "frame": 0,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "小子",
+          "bbox": {
+            "x": 897,
+            "y": 968,
+            "width": 170,
+            "height": 70
+          },
+          "confidence": 0.9987901449203491,
+          "frame": 0,
+          "shot_index": 0,
+          "source": "ocr"
+        }
+      ],
+      "old_final": [
+        {
+          "text": "听说",
+          "bbox": {
+            "x": 688,
+            "y": 463,
+            "width": 118,
+            "height": 65
+          },
+          "confidence": 0.9990026950836182,
+          "frame": 0,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "妈妈一次",
+          "bbox": {
+            "x": 798,
+            "y": 520,
+            "width": 236,
+            "height": 69
+          },
+          "confidence": 0.998794674873352,
+          "frame": 0,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "大儿",
+          "bbox": {
+            "x": 696,
+            "y": 772,
+            "width": 130,
+            "height": 73
+          },
+          "confidence": 0.9933908581733704,
+          "frame": 0,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "沈知安",
+          "bbox": {
+            "x": 243,
+            "y": 787,
+            "width": 168,
+            "height": 69
+          },
+          "confidence": 0.9988948702812195,
+          "frame": 0,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "2儿子",
+          "bbox": {
+            "x": 782,
+            "y": 919,
+            "width": 167,
+            "height": 66
+          },
+          "confidence": 0.9080009460449219,
+          "frame": 0,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "小子",
+          "bbox": {
+            "x": 897,
+            "y": 968,
+            "width": 170,
+            "height": 70
+          },
+          "confidence": 0.9987901449203491,
+          "frame": 0,
+          "shot_index": 0,
+          "source": "ocr"
+        }
+      ]
+    },
+    {
+      "video": "vd3_test_v5.mp4",
+      "frame": 5,
+      "width": 1440,
+      "height": 1080,
+      "detections": [
+        {
+          "text": "听说你当年背叛过",
+          "bbox": {
+            "x": 691,
+            "y": 464,
+            "width": 453,
+            "height": 62
+          },
+          "confidence": 0.9960936307907104,
+          "frame": 5,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "妈妈一次",
+          "bbox": {
+            "x": 798,
+            "y": 522,
+            "width": 235,
+            "height": 67
+          },
+          "confidence": 0.9991391897201538,
+          "frame": 5,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "大儿",
+          "bbox": {
+            "x": 694,
+            "y": 773,
+            "width": 131,
+            "height": 73
+          },
+          "confidence": 0.987859845161438,
+          "frame": 5,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "沈知安",
+          "bbox": {
+            "x": 244,
+            "y": 789,
+            "width": 164,
+            "height": 64
+          },
+          "confidence": 0.9982638359069824,
+          "frame": 5,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "2儿子",
+          "bbox": {
+            "x": 782,
+            "y": 919,
+            "width": 167,
+            "height": 66
+          },
+          "confidence": 0.8978303074836731,
+          "frame": 5,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "小儿子",
+          "bbox": {
+            "x": 898,
+            "y": 968,
+            "width": 171,
+            "height": 69
+          },
+          "confidence": 0.9423091411590576,
+          "frame": 5,
+          "shot_index": 0,
+          "source": "ocr"
+        }
+      ],
+      "old_final": [
+        {
+          "text": "听说你当年背叛过\n妈妈一次",
+          "bbox": {
+            "x": 691,
+            "y": 464,
+            "width": 453,
+            "height": 125
+          },
+          "confidence": 0.9976164102554321,
+          "frame": 5,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "大儿",
+          "bbox": {
+            "x": 694,
+            "y": 773,
+            "width": 131,
+            "height": 73
+          },
+          "confidence": 0.987859845161438,
+          "frame": 5,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "沈知安",
+          "bbox": {
+            "x": 244,
+            "y": 789,
+            "width": 164,
+            "height": 64
+          },
+          "confidence": 0.9982638359069824,
+          "frame": 5,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "2儿子",
+          "bbox": {
+            "x": 782,
+            "y": 919,
+            "width": 167,
+            "height": 66
+          },
+          "confidence": 0.8978303074836731,
+          "frame": 5,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "小儿子",
+          "bbox": {
+            "x": 898,
+            "y": 968,
+            "width": 171,
+            "height": 69
+          },
+          "confidence": 0.9423091411590576,
+          "frame": 5,
+          "shot_index": 0,
+          "source": "ocr"
+        }
+      ]
+    },
+    {
+      "video": "vd3_test_v5.mp4",
+      "frame": 13,
+      "width": 1440,
+      "height": 1080,
+      "detections": [
+        {
+          "text": "听说你当年背叛过",
+          "bbox": {
+            "x": 691,
+            "y": 464,
+            "width": 453,
+            "height": 62
+          },
+          "confidence": 0.9962700009346008,
+          "frame": 13,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "妈妈一次",
+          "bbox": {
+            "x": 798,
+            "y": 522,
+            "width": 235,
+            "height": 67
+          },
+          "confidence": 0.9990577101707458,
+          "frame": 13,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "大儿",
+          "bbox": {
+            "x": 694,
+            "y": 773,
+            "width": 129,
+            "height": 73
+          },
+          "confidence": 0.9303568601608276,
+          "frame": 13,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "沈知安",
+          "bbox": {
+            "x": 244,
+            "y": 790,
+            "width": 164,
+            "height": 63
+          },
+          "confidence": 0.9985119700431824,
+          "frame": 13,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "2儿子",
+          "bbox": {
+            "x": 782,
+            "y": 919,
+            "width": 167,
+            "height": 66
+          },
+          "confidence": 0.9116111397743225,
+          "frame": 13,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "小儿子",
+          "bbox": {
+            "x": 898,
+            "y": 968,
+            "width": 171,
+            "height": 69
+          },
+          "confidence": 0.9353761076927185,
+          "frame": 13,
+          "shot_index": 0,
+          "source": "ocr"
+        }
+      ],
+      "old_final": [
+        {
+          "text": "听说你当年背叛过\n妈妈一次",
+          "bbox": {
+            "x": 691,
+            "y": 464,
+            "width": 453,
+            "height": 125
+          },
+          "confidence": 0.9976638555526733,
+          "frame": 13,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "大儿",
+          "bbox": {
+            "x": 694,
+            "y": 773,
+            "width": 129,
+            "height": 73
+          },
+          "confidence": 0.9303568601608276,
+          "frame": 13,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "沈知安",
+          "bbox": {
+            "x": 244,
+            "y": 790,
+            "width": 164,
+            "height": 63
+          },
+          "confidence": 0.9985119700431824,
+          "frame": 13,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "2儿子",
+          "bbox": {
+            "x": 782,
+            "y": 919,
+            "width": 167,
+            "height": 66
+          },
+          "confidence": 0.9116111397743225,
+          "frame": 13,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "小儿子",
+          "bbox": {
+            "x": 898,
+            "y": 968,
+            "width": 171,
+            "height": 69
+          },
+          "confidence": 0.9353761076927185,
+          "frame": 13,
+          "shot_index": 0,
+          "source": "ocr"
+        }
+      ]
+    },
+    {
+      "video": "vd3_test_v5.mp4",
+      "frame": 60,
+      "width": 1440,
+      "height": 1080,
+      "detections": [
+        {
+          "text": "我查查她在哪",
+          "bbox": {
+            "x": 551,
+            "y": 178,
+            "width": 338,
+            "height": 59
+          },
+          "confidence": 0.9991001486778259,
+          "frame": 60,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "做个亲子鉴定",
+          "bbox": {
+            "x": 547,
+            "y": 238,
+            "width": 339,
+            "height": 54
+          },
+          "confidence": 0.990001380443573,
+          "frame": 60,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "再骂我也不迟啊",
+          "bbox": {
+            "x": 523,
+            "y": 296,
+            "width": 391,
+            "height": 55
+          },
+          "confidence": 0.9928097724914551,
+          "frame": 60,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "沈知安",
+          "bbox": {
+            "x": 621,
+            "y": 879,
+            "width": 162,
+            "height": 66
+          },
+          "confidence": 0.9982810020446777,
+          "frame": 60,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "沈知安",
+          "bbox": {
+            "x": 621,
+            "y": 878,
+            "width": 164,
+            "height": 68
+          },
+          "confidence": 0.9987149834632874,
+          "frame": 60,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "沈知安",
+          "bbox": {
+            "x": 633,
+            "y": 879,
+            "width": 155,
+            "height": 69
+          },
+          "confidence": 0.9994449615478516,
+          "frame": 60,
+          "shot_index": 0,
+          "source": "ocr"
+        }
+      ],
+      "old_final": [
+        {
+          "text": "我查查她在哪\n做个亲子鉴定",
+          "bbox": {
+            "x": 547,
+            "y": 178,
+            "width": 342,
+            "height": 114
+          },
+          "confidence": 0.9945507645606995,
+          "frame": 60,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "再骂我也不迟啊",
+          "bbox": {
+            "x": 523,
+            "y": 296,
+            "width": 391,
+            "height": 55
+          },
+          "confidence": 0.9928097724914551,
+          "frame": 60,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "沈知安",
+          "bbox": {
+            "x": 633,
+            "y": 879,
+            "width": 155,
+            "height": 69
+          },
+          "confidence": 0.9994449615478516,
+          "frame": 60,
+          "shot_index": 0,
+          "source": "ocr"
+        }
+      ]
+    },
+    {
+      "video": "vd3_test_v5.mp4",
+      "frame": 90,
+      "width": 1440,
+      "height": 1080,
+      "detections": [
+        {
+          "text": "我查查她在哪",
+          "bbox": {
+            "x": 551,
+            "y": 178,
+            "width": 338,
+            "height": 59
+          },
+          "confidence": 0.9991092681884766,
+          "frame": 90,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "做个亲子鉴定",
+          "bbox": {
+            "x": 547,
+            "y": 238,
+            "width": 339,
+            "height": 54
+          },
+          "confidence": 0.990128219127655,
+          "frame": 90,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "再骂我也不迟啊",
+          "bbox": {
+            "x": 523,
+            "y": 296,
+            "width": 391,
+            "height": 55
+          },
+          "confidence": 0.9918047785758972,
+          "frame": 90,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "沈知安",
+          "bbox": {
+            "x": 621,
+            "y": 879,
+            "width": 162,
+            "height": 65
+          },
+          "confidence": 0.9983410239219666,
+          "frame": 90,
+          "shot_index": 0,
+          "source": "ocr"
+        }
+      ],
+      "old_final": [
+        {
+          "text": "我查查她在哪\n做个亲子鉴定",
+          "bbox": {
+            "x": 547,
+            "y": 178,
+            "width": 342,
+            "height": 114
+          },
+          "confidence": 0.9946187436580658,
+          "frame": 90,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "再骂我也不迟啊",
+          "bbox": {
+            "x": 523,
+            "y": 296,
+            "width": 391,
+            "height": 55
+          },
+          "confidence": 0.9918047785758972,
+          "frame": 90,
+          "shot_index": 0,
+          "source": "ocr"
+        },
+        {
+          "text": "沈知安",
+          "bbox": {
+            "x": 621,
+            "y": 879,
+            "width": 162,
+            "height": 65
+          },
+          "confidence": 0.9983410239219666,
+          "frame": 90,
+          "shot_index": 0,
+          "source": "ocr"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+PROFILE: GEN Z / MEME MẠNG VIỆT NAM CHO VIDEO MEME MÈO TRUNG QUỐC
+
+- Dịch thoát câu chữ, ưu tiên nhịp nhanh, tự nhiên và có punchline như caption meme Việt Nam. Không giữ trật tự từ hoặc cách diễn đạt cứng của tiếng Trung.
+- Được dùng khẩu ngữ và cụm từ Gen Z/meme mạng như "ủa alo", "hết cứu", "căng nha", "khứa này", "bro", "xin vía", "cạn lời", "chấn động", "ai cứu", "đỉnh nóc" khi nghĩa và tình huống thực sự phù hợp.
+- Không nhét slang vào mọi câu. Cảnh nghiêm túc, thông tin cốt truyện, tên nhân vật và quan hệ vai vế vẫn phải rõ ràng, tự nhiên và dễ hiểu.
+- Ưu tiên cách nói gọn, có nhịp và hài hước; vẫn phải giữ đủ ý nghĩa, chủ thể, đối tượng, nguyên nhân, kết quả và punchline của source.
+- Có thể viết lại thành một câu meme tương đương về sắc thái, nhưng không được tự thêm sự kiện, đổi động cơ, đổi quan hệ nhân vật hoặc tạo punchline không có trong source.
+- Với meme mèo, có thể dùng lời kể pha tự trào, bất lực, cà khịa hoặc cường điệu nhẹ nếu hình ảnh/source có sắc thái đó. Không mặc định mọi nhân vật đều xưng "tao/mày".
+- Tránh teencode khó đọc, hashtag, emoji, tiếng Anh chen vô cớ và slang lỗi thời. Mỗi cụm slang chỉ dùng khi người xem Việt Nam hiểu ngay trong thời gian subtitle ngắn.
+- Không lặp lại cùng một catchphrase quá nhiều lần trong một video. Thay đổi cách diễn đạt theo từng scene để bản dịch không bị một màu.
+- CHARACTER_LABEL và tên riêng phải ổn định, gọn, không biến thành câu đùa.
+- Giữ đúng số dòng OCR source. Mỗi dòng phải viết hoa ký tự chữ cái đầu tiên.
+
+Ví dụ về mức độ thoát ý mong muốn (chỉ dùng khi đúng ngữ cảnh):
+- Câu thể hiện bất ngờ có thể viết theo nhịp "Ủa alo, vụ gì đây?" thay vì một câu dịch sát, cứng.
+- Câu thể hiện bất lực có thể viết "Hết cứu, ca này khó đỡ rồi" nếu source thật sự mang ý bất lực.
+- Câu cà khịa có thể viết sắc hơn theo văn phong meme, nhưng thông tin bị cà khịa và quan hệ nhân vật phải giữ nguyên.
