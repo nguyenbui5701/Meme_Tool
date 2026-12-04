@@ -6379,6 +6379,101 @@ def coalesce_edge_clipped_motion_fragments(
         segments,
         key=lambda item: (item.first_frame, item.cover_bbox.y, item.cover_bbox.x),
     )
+    native: dict[int, tuple[list[int], dict[int, BBoxObservation]]] = {}
+
+    def native_samples(segment: SegmentDraft) -> tuple[list[int], dict[int, BBoxObservation]]:
+        key = id(segment)
+        if key not in native:
+            samples: dict[int, BBoxObservation] = {}
+            ambiguous: set[int] = set()
+            for item in segment.observations:
+                if (item.source not in {"ocr", "ocr_recovery"}
+                        or not segment.first_frame <= item.frame <= segment.last_frame
+                        or item.bbox.width <= 0 or item.bbox.height <= 0):
+                    continue
+                previous = samples.get(item.frame)
+                if previous is not None and previous.bbox != item.bbox:
+                    ambiguous.add(item.frame)
+                samples[item.frame] = item
+            for frame in ambiguous:
+                del samples[frame]
+            native[key] = sorted(samples), samples
+        return native[key]
+
+    def supports_transition(
+        canonical: SegmentDraft, fragment: SegmentDraft, *, short_tail: bool,
+    ) -> bool:
+        # Freeze both tracks' existing measurements before projection can
+        # insert synthetic endpoints or carry derived edge geometry forward.
+        whole_frames, whole = native_samples(canonical)
+        part_frames, part = native_samples(fragment)
+        if not whole or not part:
+            return False
+
+        def close_frames(frames: list[int], frame: int) -> list[int]:
+            step = max(1, sample_step_frames)
+            near = frames[bisect_left(frames, frame - step):bisect_right(frames, frame + step)]
+            if not near:
+                return []
+            distance = min(abs(f - frame) for f in near)
+            return [f for f in near if abs(f - frame) == distance]
+
+        def speed(frames: list[int], observations: dict[int, BBoxObservation], frame: int, start: bool) -> float:
+            index = bisect_left(frames, frame)
+            local = frames[index:index + 13] if start else frames[max(0, index - 12):index + 1]
+            samples = [observations[f] for f in local]
+            return robust_endpoint_velocity(samples, [bbox_center(o.bbox) for o in samples], from_start=start)[0]
+
+        def boxes_overlap(a: PixelBBox, b: PixelBBox) -> bool:
+            return (max(a.y, b.y) < min(a.y + a.height, b.y + b.height)
+                    and max(a.x, b.x) < min(a.x + a.width, b.x + b.width))
+
+        def matches(fragment_frame: int, canonical_frame: int, *, entering: bool) -> bool:
+            # Prefer the samples closest to the handoff, not a distant edge
+            # contact elsewhere in an otherwise interior track.
+            touching = [f for f in close_frames(part_frames, fragment_frame)
+                        if bbox_is_horizontally_clipped(part[f].bbox, metadata)]
+            near_whole = close_frames(whole_frames, canonical_frame)
+            if not touching or not near_whole:
+                return False
+            for a_frame in touching:
+                part_x = speed(part_frames, part, a_frame, not entering)
+                for b_frame in near_whole:
+                    whole_x = speed(whole_frames, whole, b_frame, entering)
+                    if (abs(whole_x) >= 1 and abs(part_x) >= 1 and whole_x * part_x < 0) or (
+                        short_tail and abs(whole_x) < 1
+                    ):
+                        continue
+                    x, y = part[a_frame].bbox, whole[b_frame].bbox
+                    if max(x.y, y.y) >= min(x.y + x.height, y.y + y.height):
+                        continue
+                    if x.x < y.x + y.width and y.x < x.x + x.width:
+                        return True
+                    # Two separated boxes require displacement in the native
+                    # direction; a loose screen-edge test is not continuity.
+                    gap = max(x.x - (y.x + y.width), y.x - (x.x + x.width))
+                    delta = b_frame - a_frame
+                    forward = 1 if y.x >= x.x + x.width else -1
+                    reach = max(forward * whole_x * delta, forward * part_x * delta)
+                    if reach > 0 and reach >= gap:
+                        return True
+            return False
+
+        transitions = []
+        if fragment.first_frame < canonical.first_frame:
+            transitions.append((min(fragment.last_frame, canonical.first_frame), canonical.first_frame, True))
+        if fragment.last_frame > canonical.last_frame:
+            transitions.append((max(fragment.first_frame, canonical.last_frame), canonical.last_frame, False))
+        if not transitions:
+            # A contained observation may be a duplicate only where the two
+            # tracks are actually seen together at the boundary.
+            return not short_tail and any(
+                bbox_is_horizontally_clipped(part[f].bbox, metadata)
+                and boxes_overlap(part[f].bbox, whole[f].bbox)
+                for f in part if f in whole
+            )
+        return all(matches(a, b, entering=entering) for a, b, entering in transitions)
+
     removed_ids: set[int] = set()
     changed = True
     while changed:
@@ -6434,6 +6529,8 @@ def coalesce_edge_clipped_motion_fragments(
                     metadata=metadata,
                 )
                 if not text_matches and not short_tail:
+                    continue
+                if not supports_transition(canonical, fragment, short_tail=short_tail and not text_matches):
                     continue
 
                 projected = project_fragment_onto_canonical_track(
