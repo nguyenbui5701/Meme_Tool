@@ -1,0 +1,59 @@
+# TASK-001 — OCR layer membership, content completeness and track continuity
+Status: PROPOSED / NOT APPROVED. SA spec only. Baseline source ad593d9707af36c9116ae09ea833dc3559607377; SA design parent a1b7a8892063b285d1d4c1c8cef0790d10fd550a. Owner to approve this exact spec commit and scope. No implementation until GO. Do not create PR until explicit Owner request after local acceptance.
+
+## Read first
+AGENTS.md, HANDOFF.md, Task/README.md, this file, Design/08_OCR_QUALITY_AUDIT_M7_M11.md, Design/ARCHITECTURE.md, Design/AI_WORKFLOW_RULES.md, Design/VERIFICATION.md. For execution INSTALL.md and relevant CLI source. Source canonical tools/local-paddleocr-server/video_ocr_timeline_v4_smooth_fix3_no_flicker.py only. Baseline stays pinned; if main moves, rebase only with SA approval, check exact source SHA.
+
+## Goal / stages / gates
+A (first GO only recommended): local bounded probes + synthetic/minimized evidence; no production behavior changes. Deliver trace ledger by case and first divergent stage, before/after snapshots, reproduction and boundary annotations; SA reviews before allowing B. Cases L1–L4, R1–R7, T1/T2, W1/W2 in design audit. B: smallest proven layer fix. C: content recovery/review. D: cross-shot continuity. E: optional watermark/disclaimer policy, separately approved. B–E HOLD pending A and individual SA/Owner authorization; avoid bundling independent causes. No model changes, scale/threshold defaults, reuse cadence, scene cut global tuning, timeline smoothing rewrite or performance optimization. No change to translation/CapCut/cleaning/Film_Tool or dependencies. No private clips/logs/paths in public Git; source videos/audio/templates/projects read-only.
+
+## A: local reproduction (existing CLI; ranges exclusive end)
+Use original video, same machine/model/cache/env, no slicing/re-encoding input. Set MEDIA_DIR and existing OPENREEL_OCR_PYTHON in local session. Run from repo root with unique output dir. Only the named ranges; no full batch until approved. Each range includes context, short runs are diagnostic not full-run equivalence: first-frame state, cut history, global span/persistence and final renumber may differ. Compare by frame+text+geometry, not raw ID. If original failure not reproduced, inspect stage fixture or expand one bounded range with SA approval; do not infer correction from truncated context.
+```powershell
+$ErrorActionPreference = 'Stop'
+if (-not $env:MEDIA_DIR -or -not $env:OPENREEL_OCR_PYTHON) { throw 'Set local MEDIA_DIR and existing OCR Python first' }
+$root = Join-Path $PWD ('reports/ocr-task001-' + [guid]::NewGuid().ToString('N'))
+New-Item -ItemType Directory -Path $root | Out-Null
+$tool = '.\tools\local-paddleocr-server\run-video-ocr-kf8.cmd'
+$cases = @(
+  @{v='m7';a=0;b=8}, @{v='m7';a=28;b=41}, @{v='m7';a=55;b=62}, @{v='m7';a=82;b=92.834},
+  @{v='m8';a=0;b=3}, @{v='m8';a=28;b=40}, @{v='m8';a=46;b=54.2},
+  @{v='m9';a=0;b=4}, @{v='m9';a=14;b=18}, @{v='m9';a=29;b=32}, @{v='m9';a=44;b=47}, @{v='m9';a=59;b=62},
+  @{v='m10';a=20;b=26}, @{v='m10';a=30;b=35}, @{v='m10';a=41;b=51}, @{v='m10';a=130;b=134.534},
+  @{v='m11';a=0;b=2}, @{v='m11';a=32;b=39}, @{v='m11';a=51;b=55}, @{v='m11';a=179;b=184}
+)
+foreach ($c in $cases) {
+  $video=Join-Path $env:MEDIA_DIR ($c.v+'.mp4')
+  $tag="$($c.v)-$($c.a)-$($c.b)"
+  & $tool $video --output (Join-Path $root "$tag.json") --tracking-mode keyframes --motion-profile smooth --motion-keyframe-density adaptive --sample-step-frames 1 --ocr-scale 1.0 --det-normalization lut --frame-read-mode sequential --start-time $c.a --end-time $c.b --progress-every-frames 150 2>&1 | Tee-Object -FilePath (Join-Path $root "$tag.log")
+  if ($LASTEXITCODE -ne 0) { throw "Probe $tag failed: $LASTEXITCODE" }
+}
+```
+Run only if Owner approves A; inspect preflight paths and actual exit, record per-case SHA256 and environment. Existing parse_args supports flags; seconds_to_frame floors, so inspect returned analysis range and allow extra context frame; duration cap handled by source. Audit exact original frame numbers. For detailed trace implement a local opt-in diagnostic harness or inert hook, not new default pipeline. Trace schema: frame/shot/source, raw det polygons and unfiltered rec text/confidence, crop coordinates and normalization, filter/dedupe reasons, component grouping before/after line/block, track assignment and closure, voting candidate counts by unique fresh frame, each coalesce/projection before/after row lifetime, reuse/ROI refresh decisions, final geometry/status. Preserve old CLI/output when trace off; private trace under reports/; no image pixels in Git. Evidence ledger distinguishes detector, rec, filter, horizontal/vertical membership, track/scene, reuse, canonical selection, serialization. For B–D identify exact responsible functions and provide minimal patch plan before edit.
+Annotate dense local frames around m8 1426..1625 for actual red onset/offset, m8 1140..1171 true gap, m9 0..100 including 4/26/42/50/51/99/100, m11 0..4 and 1010..1146 around visible full suffix/edge movement. Mark unknown/occluded frames; no guessing. Label true moving trajectories and row identity before thresholds. Need raw det/rec for m7 1050/1800, m10 1320, m11 1080. Use full source coordinates, no anchor bbox as current keyframe position.
+
+## Proposed implementation contract B–D (HOLD)
+B allowed canonical OCR + focused tests/fixtures only. At first bad stage use membership veto or row-specific visibility from actual witnesses; coalesce_canonical_caption_layouts must not extend a multirow parent into single-row-only lifetime. Preserve names with independent anchors and same-frame parallel dialogue, do not suppress actual repeated runs. For raw composite use verified row crop, otherwise needs_review. C: direct per-row consensus/complete evidence in same track, dedup unique frames, preserve bracket/numeric suffix from evidence. Existing direct consensus/promote skip multiline; avoid global longest-string rule. D: continuity of same overlay only with frame witnesses, direct read agreement and no gap/replacement; retain motion through keyframes. Existing across-shot coalescers exact text and stable geometry; no global fuzzy or cut changes. No case-specific strings/coordinates in production rules. E not part of implementation unless separate spec/approval.
+
+## Acceptance matrix (baseline IDs aliases; candidate matched by frame/text/geometry)
+|Gate|Required result after relevant phase|
+|---|---|
+|A|Repro trace per case or NOT_REPRODUCED with reason, raw vs first divergence, annotated expected intervals/boxes, baseline fixture and negative control; no production behavioral diff.|
+|B L1/L2|m7 f1050 two separate names, f1800 dialogue exactly 我刚在干嘛 without sign row. Separate sign or review (no policy removal).|
+|B L3|m8 f1500 banner only, no red line in banner/text or translation; f1605 both independent; red interval matches annotated visibility, banner true absence f1141..1170 remains.|
+|B L4|m10 f1320 *被嫌弃 separate from grey watermark; no duplicate representation of same watermark layer; 124 unchanged. If ambiguous, report HOLD not PASS.|
+|C R1–R5|m7 f0 雪 vs 零, f2550 搏 vs 博 and two correct names; m8 f0 both visible repeated groups, earliest actual frame; m10 f660 爹, f990 生, f3960 closing bracket. Correct from evidence or explicit needs_review, separate recovered vs unresolved counts; unresolved required target not full PASS.|
+|C R6/R7|m11 f1080 two independently moving complete blocks (exact lines design R6), preserve row lifetime/path and do not invent unseen suffix at entry; f0..3 title includes supported (1～3), no active title f4; standalone English not added.|
+|D T1/T2|m9 title one continuous identity over annotated 0..99 if proven (no holes at f4/42); title spelling recovered or review; two named identities across verified visible frames incl f26/42, correct disappearance by f51, genuine changing dialogue separate. Maintain moving path incl prior 006. No smoothing to static or fill real gap.|
+|Controls|m7 f2730 174 credit remains one two-line block; m8 080/082 f900 separate, 086 f1050 intact, 1141..1170 gap; m9 f900/1350/1800 preserve dialogue/faded text; m10 124 f1320 intact and credit/disclaimer retained; m11 060 f1620 and 155 f5400 intact, two parallel moving comments and true short title; synthetic name-role multiline, repeated text, actual movement and absent gap.|
+|Schema/IDs|Same JSON type/keys/timebase, frame constraints, bounding boxes/keyframes ordered, no duplicate IDs. IDs revision-specific; expected shifts caused by approved split/merge only, report mapping (old IDs to candidate IDs with semantic/time/geometry), never mutate old translation. Exact semantic equality for unaffected content/interval/path, excluding only approved renumber mapping and explicitly documented volatile metadata.|
+|Regression|Existing 294 tests baseline reported; run actual baseline and candidate ./smoke.ps1, all retained tests pass, no unexplained skips, new targeted tests; affected cases pass plus full 5-clip comparison at final candidate gate after approval. Any new unapproved change HOLD.|
+|GPU/CapCut|Owner local same GPU/environment, no OOM/fallback regression; validate new matching translation for candidate revision, create NEW CapCut project, inspect exact affected and control frames, text readability, timing, positions, original audio, source hashes and no old file/project mutation. No cleaning required for OCR task; verify compatibility if used.|
+No full-clip ground truth; do not claim global accuracy. Numeric thresholds/tolerances for new rules require fixture-backed approval before candidate; preserve existing defaults. Compare exact unchanged frames/keyframes where deterministic; document baseline nondeterminism before setting tolerance.
+
+## Tests / assignment
+Codex single integration owner, run local probe, annotate/verify source, integrate disjoint branches. ChatGPT AI Code may implement only delegated new synthetic test file (suggest test_ocr_task001_layer_membership.py / test_ocr_task001_content.py / test_ocr_task001_continuity.py at respective approved phases) and sanitized minimized fixture; no source overlap. Codex owns canonical script edits after gate. Reuse existing test_ocr_kf8.py, test_ocr_kf9.py, test_ocr_reveal.py, test_video_ocr_timeline_v4_smooth_fix3_no_flicker.py, test_ocr_frame_reader.py, test_ocr_tracking_speed.py. Include positive/negative near-identical geometry and style, real gap, cross-shot same/different text, moving clipped suffix, ambiguous no-recovery, multirow true/false parent, independent same-text speakers, numeric contextual row vs standalone non-CJK, reuse votes not fresh. Tests must fail baseline for intended defect after fixture trace and pass candidate; existing positives must stay passing. Synthetic fixtures contain minimal artificial text/boxes/frames, no source media.
+Run from root `./smoke.ps1` (control env) and scoped unittest first; record exit codes/counts and environment. If profiling requested later record decode, det/rec (if separable), ROI recovery, grouping, tracking/postprocess, serialization + init, fresh/reuse counts, same input/hardware/settings and repeated measured runs; no performance claims now.
+
+## Delivery / rollback
+No deployment authorized. Keep accepted source/output/environment unchanged; normal revert scoped commits or use pinned baseline in separate worktree. No destructive reset, no old JSON rewrite, no automatically generated translation/CapCut project. A receipt in Git: exact SHA, paths, per-case first divergent stage, command, evidence references sanitized, remaining uncertainties; SA and Owner decide next gate. On final acceptance Owner explicitly requests PR. SA reviews exact head in ReviewPR if local checkout available, posts findings, retains task on block; clean task/worktree only after pass per AI_WORKFLOW_RULES. Do not claim GPU/CapCut validation before Owner evidence.
