@@ -16,6 +16,8 @@ from typing import Any
 import cv2
 import numpy as np
 
+from task001_row_visibility import RowVisibility
+
 
 CAPTION_PIPELINE_VERSION = "KF8"
 
@@ -200,6 +202,10 @@ def main() -> int:
             print(f"[video-ocr] Cannot enable detector LUT: {exc}", file=sys.stderr)
             return 2
         print(f"[video-ocr] detector normalization: lut ({installed} verified operator(s))", flush=True)
+    row_visibility = RowVisibility(
+        metadata=metadata, sample_step=args.sample_step_frames, max_gap=args.max_gap_frames,
+        text_key=normalize_text, iou=bbox_iou, min_iou=args.iou_threshold,
+    ) if canonical_captions else None
     try:
         detections, shot_boundaries = collect_video_detections(
             video_path=video_path,
@@ -236,6 +242,7 @@ def main() -> int:
             progress_every_frames=args.progress_every_frames,
             rotated_label_recovery=args.rotated_label_recovery,
             frame_read_mode=args.frame_read_mode,
+            row_visibility=row_visibility,
             edge_change_veto=(
                 args.tracking_mode == "keyframes" and args.motion_profile == "smooth"
             ),
@@ -363,6 +370,7 @@ def main() -> int:
             max_center_shift_px=args.stationary_label_max_center_shift_px,
             min_bbox_coverage=args.stationary_label_min_bbox_coverage,
             cover_padding_px=args.cover_padding_px,
+            row_visibility=row_visibility,
         )
         segments = coalesce_motion_track_segments(
             segments,
@@ -454,6 +462,14 @@ def main() -> int:
             motion_profile=args.motion_profile,
             keyframe_density=args.motion_keyframe_density,
         )
+    if row_visibility is not None:
+        try:
+            row_visibility.validate(segments, segment_cover_bbox_at_frame)
+        except ValueError as exc:
+            print(f"[video-ocr] row visibility HOLD: {exc}; no timeline written", file=sys.stderr)
+            return 2
+        if row_visibility.families:
+            print(f"[video-ocr] protected {len(row_visibility.families)} row layout family/families")
     segments = renumber_segments(segments)
     payload = build_ocr_timeline_payload(
         metadata,
@@ -1278,6 +1294,7 @@ def collect_video_detections(
     edge_change_veto: bool = False,
     rotated_label_recovery: bool = True,
     frame_read_mode: str = "sequential",
+    row_visibility: RowVisibility | None = None,
 ) -> tuple[list[Detection], list[int]]:
     if sample_step_frames <= 0:
         raise ValueError("sample-step-frames must be greater than 0")
@@ -1380,6 +1397,7 @@ def collect_video_detections(
                 reused_frame_count += 1
             else:
                 diagnostics: dict[str, bool] = {}
+                proposals = [] if row_visibility is not None else None
                 frame_detections = run_ocr_on_frame(
                     ocr=ocr,
                     frame=frame,
@@ -1410,6 +1428,7 @@ def collect_video_detections(
                     canonical_captions=edge_change_veto,
                     rotated_label_recovery=rotated_label_recovery,
                     diagnostics=diagnostics,
+                    **({"row_proposals": proposals} if proposals is not None else {}),
                 )
                 if edge_change_veto and rotated_label_recovery:
                     frame_detections = stabilize_label_markers(
@@ -1432,6 +1451,11 @@ def collect_video_detections(
                 last_ocr_frame = frame_index
                 previous_frame_detections = frame_detections
                 ocr_frame_count += 1
+            if row_visibility is not None:
+                if can_reuse_previous_ocr:
+                    frame_detections = row_visibility.reuse(frame_detections, frame_index, shot_index)
+                else:
+                    frame_detections = row_visibility.fresh(frame_detections, proposals, frame_index, shot_index)
             detections.extend(frame_detections)
 
             if frame_index % max(1, progress_every_frames) == 0:
@@ -1857,6 +1881,7 @@ def run_ocr_on_frame(
     canonical_captions: bool = False,
     diagnostics: dict[str, bool] | None = None,
     rotated_label_recovery: bool = True,
+    row_proposals: list[tuple[Detection, tuple[Detection, ...]]] | None = None,
 ) -> list[Detection]:
     rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
     ocr_input = (
@@ -1983,6 +2008,7 @@ def run_ocr_on_frame(
         frame_height=height,
         max_block_width_ratio=max_block_width_ratio,
         canonical_captions=canonical_captions,
+        **({"row_proposals": row_proposals} if row_proposals is not None else {}),
     )
     return dedupe_detections(blocks, prefer_complete=canonical_captions)
 
@@ -2301,6 +2327,7 @@ def group_nearby_multiline_blocks(
     frame_height: int,
     max_block_width_ratio: float,
     canonical_captions: bool = False,
+    row_proposals: list[tuple[Detection, tuple[Detection, ...]]] | None = None,
 ) -> list[Detection]:
     blocks: list[list[Detection]] = []
     for line in sorted(lines, key=lambda item: (item.bbox.y, item.bbox.x)):
@@ -2326,7 +2353,10 @@ def group_nearby_multiline_blocks(
         else:
             block.append(line)
             block.sort(key=lambda item: (item.bbox.y, item.bbox.x))
-    return [merge_multiline_block(block) for block in blocks]
+    merged = [merge_multiline_block(block) for block in blocks]
+    if row_proposals is not None:
+        row_proposals.extend((proposal, tuple(rows)) for proposal, rows in zip(merged, blocks))
+    return merged
 
 
 def belongs_to_multiline_block(
@@ -4853,6 +4883,7 @@ def coalesce_stationary_overlay_segments(
     max_center_shift_px: float,
     min_bbox_coverage: float,
     cover_padding_px: int,
+    row_visibility: RowVisibility | None = None,
 ) -> list[SegmentDraft]:
     """Close short OCR dropouts for stable captions, including long banners."""
     if not segments:
@@ -4886,6 +4917,8 @@ def coalesce_stationary_overlay_segments(
             )
             center_shift = pixel_center_distance(previous.cover_bbox, segment.cover_bbox)
             if coverage < minimum_coverage or center_shift > maximum_shift:
+                continue
+            if row_visibility is not None and not row_visibility.permits_stationary_join(previous, segment):
                 continue
             candidates.append((center_shift + missing_frames * 0.01, previous))
 
