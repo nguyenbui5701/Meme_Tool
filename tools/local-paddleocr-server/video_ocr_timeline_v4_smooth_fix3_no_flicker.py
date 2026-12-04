@@ -2347,6 +2347,8 @@ def belongs_to_multiline_block(
     if union.width > frame_width * max_block_width_ratio:
         return False
     if canonical_captions:
+        if _incompatible_multiline_writing_axes(previous_line, line):
+            return False
         if any(d.confidence < .9 and d.bbox.height > d.bbox.width * 1.2
                and 1 <= len(cjk_content_text(d.text)) <= 4 for d in (previous_line, line)):
             return False
@@ -2570,6 +2572,44 @@ def row_orientation(detection: Detection) -> tuple[np.ndarray, float, float, flo
     return np.mean(points, axis=0), angle, width, height
 
 
+
+
+def _incompatible_multiline_writing_axes(first: Detection, second: Detection) -> bool:
+    def glyph_geometry(row: Detection) -> tuple[int, float, float, float] | None:
+        text = row.text.strip()
+        if not re.fullmatch(r"[\u3400-\u9fff]{2,}", text) or len(row.polygon) != 4:
+            return None
+        points = np.asarray(row.polygon, dtype=float)
+        if points.shape != (4, 2) or not np.isfinite(points).all():
+            return None
+        edges = np.roll(points, -1, axis=0) - points
+        following = np.roll(edges, -1, axis=0)
+        turns = edges[:, 0] * following[:, 1] - edges[:, 1] * following[:, 0]
+        if not (np.all(turns > 0) or np.all(turns < 0)):
+            return None
+        geometry = row_orientation(row)
+        if geometry is None:
+            return None
+        _, angle, width, height = geometry
+        return len(text), angle, width, height
+
+    a, b = glyph_geometry(first), glyph_geometry(second)
+    if a is None or b is None:
+        return False
+    angle_gap = abs((a[1] - b[1] + math.pi / 2) % math.pi - math.pi / 2)
+    if angle_gap > math.radians(8):
+        return False
+
+    # The quad's top edge can be horizontal for a vertical Han column.
+    # Compare glyph advance along each local axis at a comparable glyph scale.
+    for (row_n, _, row_w, row_h), (column_n, _, column_w, column_h) in ((a, b), (b, a)):
+        if (row_n >= 4 and .60 <= row_w / (row_n * row_h) <= 1.40
+                and 2 <= column_n <= 4 and column_h >= 1.25 * row_h
+                and column_w / column_h <= .60
+                and .60 <= column_w / row_h <= 1.35
+                and .70 <= column_h / (column_n * column_w) <= 1.35):
+            return True
+    return False
 
 
 def oriented_multiline_continuation(upper: Detection, lower: Detection, *, frame_height: int) -> bool | None:
