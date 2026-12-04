@@ -1,0 +1,13 @@
+{
+  "description": "Artificial geometry/strings; not observations from the five source clips.",
+  "cases": [
+    {"id": "parallel-names", "frames": [10, 11], "rows": [["\u7532\u7532", 100, 400, 48, 24], ["\u4e59\u4e59", 155, 400, 48, 24]], "expected_layers": 2},
+    {"id": "name-role", "frames": [20, 21], "rows": [["\u7532\u7532", 100, 400, 48, 24], ["(\u914d\u89d2)", 102, 426, 44, 23]], "expected_layers": 1},
+    {"id": "same-text-speakers", "frames": [30, 31], "rows": [["\u597d", 100, 400, 20, 24], ["\u597d", 500, 400, 20, 24]], "expected_layers": 2},
+    {"id": "late-comment", "banner_frames": [40, 49], "comment_frames": [46, 49], "expected_comment_absent_at": 45},
+    {"id": "real-gap", "visible": [[60, 64], [68, 73]], "expected_absent_frames": [65, 66, 67]},
+    {"id": "moving-overlay", "keyframes": [[80, 100], [81, 120], [82, 140]], "shot_cut": 81, "expected_distinct_x": 3},
+    {"id": "consensus-reuse", "fresh_frames": [90, 95], "reuse_frames": [91, 92, 93, 94], "expected_fresh_votes": 2},
+    {"id": "numeric-title-row", "visible": [100, 103], "absent": 104, "title_rows": ["\u77ed\u6807\u9898", "(1~3)"], "independent_non_cjk": "CHAPTER THREE"}
+  ]
+}
