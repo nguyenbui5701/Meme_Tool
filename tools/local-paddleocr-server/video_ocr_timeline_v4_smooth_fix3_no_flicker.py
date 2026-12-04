@@ -5805,6 +5805,82 @@ def coalesce_revealed_caption_fragments(
     Unlike screen-edge tracking this needs no canvas boundary. It requires
     literal containment and spatial agreement; it never fills a hidden interval.
     """
+    fresh = {"ocr", "ocr_recovery"}
+
+    def scoped_samples(segment: SegmentDraft, first: int, last: int) -> dict[int, BBoxObservation]:
+        samples: dict[int, BBoxObservation] = {}
+        conflicting: set[int] = set()
+        for item in segment.observations:
+            if not first <= item.frame <= last or item.bbox.width <= 0 or item.bbox.height <= 0:
+                continue
+            previous = samples.get(item.frame)
+            if previous is not None and (previous.bbox, previous.source) != (item.bbox, item.source):
+                conflicting.add(item.frame)
+            samples[item.frame] = item
+        return {frame: item for frame, item in samples.items() if frame not in conflicting}
+
+    def independent_parts(target: SegmentDraft, text: str) -> tuple[bool, bool]:
+        seed = scoped_samples(target, target.first_frame, target.last_frame)
+        if len(seed) < 2:
+            return False, False
+        prefix, suffix = [], []
+        for part in result:
+            if (part is target or part.shot_index != target.shot_index or "\n" in part.text
+                    or part.first_frame > target.last_frame or part.last_frame < target.first_frame
+                    or part.average_confidence < .85):
+                continue
+            token = cjk_content_text(part.text)
+            if not token or len(token) >= len(text):
+                continue
+            at_start, at_end = text.startswith(token), text.endswith(token)
+            if not (at_start or at_end):
+                continue
+            samples = {
+                frame: item.bbox for frame, item in scoped_samples(
+                    part, max(part.first_frame, target.first_frame), min(part.last_frame, target.last_frame),
+                ).items() if item.source in fresh
+            }
+            if at_start and samples:
+                prefix.append((part, token, samples))
+            if at_end and samples:
+                suffix.append((part, token, samples))
+
+        # A seed may keep its identity through exact, consecutive reuse, but
+        # neither reuse nor projected geometry votes for either child.
+        qualified = set()
+        for frame, item in sorted(seed.items()):
+            previous = seed.get(frame - 1)
+            if item.source in fresh or (
+                item.source == "reuse" and frame - 1 in qualified and item.bbox == previous.bbox
+            ):
+                qualified.add(frame)
+
+        witnesses = []
+        for left, first, left_samples in prefix:
+            for right, last, right_samples in suffix:
+                if left is right or len(first) + len(last) > len(text):
+                    continue
+                frames = set()
+                for frame in seed.keys() & left_samples.keys() & right_samples.keys():
+                    a, b, box = left_samples[frame], right_samples[frame], seed[frame].bbox
+                    if (box.x <= a.x and a.x + a.width < b.x and b.x + b.width <= box.x + box.width
+                            and a.y <= bbox_center(b)[1] <= a.y + a.height
+                            and b.y <= bbox_center(a)[1] <= b.y + b.height
+                            and box.y <= min(a.y, b.y)
+                            and max(a.y + a.height, b.y + b.height) <= box.y + box.height):
+                        frames.add(frame)
+                if frames:
+                    witnesses.append((left, right, frames))
+        if not any(len(frames) >= 2 for _, _, frames in witnesses):
+            return False, False
+        if len(witnesses) != 1:
+            return True, False
+        left, right, frames = witnesses[0]
+        return True, (
+            target.text == left.text + right.text
+            and len(qualified & frames) == target.last_frame - target.first_frame + 1
+        )
+
     result = list(segments)
     for target in sorted(result, key=lambda s: len(cjk_content_text(s.text)), reverse=True):
         if target not in result or "\n" in target.text:
@@ -5818,6 +5894,11 @@ def coalesce_revealed_caption_fragments(
             changed = False
             observed = normalize_segment_observations(target)
             if len(observed) < 3:
+                break
+            protected, redundant = independent_parts(target, text)
+            if redundant:
+                result.remove(target)
+            if protected:
                 break
             width = round_int(float(np.median([o.bbox.width for o in observed])))
             height = round_int(float(np.median([o.bbox.height for o in observed])))
