@@ -5905,6 +5905,18 @@ def coalesce_canonical_caption_layouts(
             if not family_parents or len(component_lines) < 2:
                 continue
 
+            if preserve_membership:
+                by_frame = _verified_caption_layout_frames(family, lines, metadata)
+                if by_frame is None:
+                    continue
+            else:
+                by_frame = {}
+                for family_segment, line_index in family:
+                    for observation in normalize_segment_observations(family_segment):
+                        by_frame.setdefault(observation.frame, []).append(
+                            (observation, line_index, family_segment),
+                        )
+
             target = max(
                 family_parents,
                 key=lambda item: (
@@ -5932,13 +5944,6 @@ def coalesce_canonical_caption_layouts(
                     axis=0,
                 ),
             )
-            by_frame: dict[int, list[tuple[BBoxObservation, int | None, SegmentDraft]]] = {}
-            for family_segment, line_index in family:
-                for observation in normalize_segment_observations(family_segment):
-                    by_frame.setdefault(observation.frame, []).append(
-                        (observation, line_index, family_segment),
-                    )
-
             merged_observations: list[BBoxObservation] = []
             for frame, frame_items in sorted(by_frame.items()):
                 direct_parents = [item[0] for item in frame_items if item[1] is None]
@@ -6009,6 +6014,63 @@ def coalesce_canonical_caption_layouts(
         merged,
         key=lambda item: (item.first_frame, item.cover_bbox.y, item.cover_bbox.x),
     )
+
+
+def _verified_caption_layout_frames(
+    family: list[tuple[SegmentDraft, int | None]],
+    lines: tuple[str, ...],
+    metadata: VideoMetadata,
+) -> dict[int, list[tuple[BBoxObservation, int | None, SegmentDraft]]] | None:
+    """Require existing parent or unambiguous full child evidence on every frame."""
+    row_indices = set(range(len(lines)))
+    parent_text = next(segment.text for segment, row in family if row is None)
+    rows = parent_text.splitlines()
+    if len(rows) != len(lines) or len(set(lines)) != len(lines):
+        return None
+
+    by_frame: dict[int, list[tuple[BBoxObservation, int | None, SegmentDraft]]] = {}
+    for segment, row in family:
+        if segment.text != (parent_text if row is None else rows[row]) or segment.bbox_keyframes:
+            return None
+        # Normalization can synthesize endpoints; only the supplied observations
+        # can justify consuming an original track.
+        expected_frame = segment.first_frame
+        established = False
+        for obs in sorted(segment.observations, key=lambda item: item.frame):
+            bbox = obs.bbox
+            if (
+                obs.frame != expected_frame
+                or not (0 <= obs.frame <= segment.last_frame and obs.frame < metadata.frame_count)
+                or not (0 <= bbox.x < bbox.x + bbox.width <= metadata.width
+                        and 0 <= bbox.y < bbox.y + bbox.height <= metadata.height)
+                or not math.isfinite(obs.confidence)
+            ):
+                return None
+            if obs.source in {"ocr", "ocr_recovery"}:
+                established = True
+            elif obs.source != "reuse" or not established:
+                return None
+            by_frame.setdefault(obs.frame, []).append((obs, row, segment))
+            expected_frame += 1
+        if expected_frame != segment.last_frame + 1 or not established:
+            return None
+
+    first = min(segment.first_frame for segment, _ in family)
+    last = max(segment.last_frame for segment, _ in family)
+    if len(by_frame) != last - first + 1:
+        return None
+    for items in by_frame.values():
+        if len(items) == 1 and items[0][1] is None:
+            continue
+        if len(items) != len(rows) or {row for _, row, _ in items} != row_indices:
+            return None
+        boxes = [obs.bbox for obs, _, _ in sorted(items, key=lambda item: item[1])]
+        for upper, lower in zip(boxes, boxes[1:]):
+            if (bbox_center(upper)[1] >= lower.y
+                    or bbox_center(lower)[1] <= upper.y + upper.height
+                    or horizontal_overlap_ratio(upper, lower) <= 0):
+                return None
+    return by_frame
 
 
 def canonical_caption_lines(text: str) -> list[str]:
