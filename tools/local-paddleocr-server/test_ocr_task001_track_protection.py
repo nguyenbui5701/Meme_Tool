@@ -295,6 +295,25 @@ class TrackProtectionTests(unittest.TestCase):
         ], average=.96)
         self.assertEqual({r.id for r in edge(deepcopy([other, full]), M7)}, {"other", "full"})
 
+    def test_successful_first_recovery_cannot_launder_edge_evidence(self):
+        full = track("full", LEFT + RIGHT, 12, 17, (14, 90, 150, 32), [
+            obs(f, (14 + (f - 12) * 14, 90, 150, 32)) for f in range(12, 18)
+        ])
+        clipped = track("clipped", RIGHT, 9, 11, (0, 90, 75, 32), [
+            obs(f, (0, 90, 75 + (f - 9) * 14, 32)) for f in range(9, 12)
+        ])
+        recovered, = edge([clipped, full], M7)
+        self.assertTrue(any(o.source == "fragment_projection"
+                            and ocr.bbox_is_horizontally_clipped(o.bbox, M7)
+                            for o in recovered.observations))
+        interior = track("interior", RIGHT, 3, 8, (30, 90, 75, 32), [
+            obs(f, (30, 90, 75, 32)) for f in range(3, 9)
+        ])
+        result = {r.id: r for r in edge(deepcopy([interior, recovered]), M7)}
+        self.assertEqual(set(result), {"interior", "full"})
+        self.assertEqual(result["interior"].observations, interior.observations)
+        self.assertEqual(result["full"].first_frame, 9)
+
 
 if __name__ == "__main__":
     unittest.main()
