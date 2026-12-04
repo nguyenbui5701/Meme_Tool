@@ -62,11 +62,14 @@ class FrameObservation:
     complete: bool
     space: str = "source"
     roi_to_source: tuple[float, ...] | None = None
+    bounds: tuple[int, int] | None = None
 
     def __post_init__(self):
         object.__setattr__(self, "rows", tuple(self.rows))
         if self.roi_to_source is not None:
             object.__setattr__(self, "roi_to_source", tuple(self.roi_to_source))
+        if self.bounds is not None:
+            object.__setattr__(self, "bounds", tuple(self.bounds))
 
 
 @dataclass(frozen=True)
@@ -129,15 +132,22 @@ def _provenance(source):
     return Provenance.REUSE if source == "reuse" else Provenance.DERIVED
 
 
-def _valid_geometry(obs):
+def _valid_geometry(obs, bounds=None):
     box = obs.bbox
     if (box is None or len(box) != 4 or not all(map(math.isfinite, box))
             or min(box[2:]) <= 0 or not 0 <= obs.confidence <= 1):
         return False
+    if bounds is not None:
+        width, height = bounds
+        x, y, w, h = box
+        if not (0 <= x < x + w <= width and 0 <= y < y + h <= height):
+            return False
     quad = obs.polygon
     if not quad:
         return True
     if len(quad) != 4 or any(len(point) != 2 or not all(map(math.isfinite, point)) for point in quad):
+        return False
+    if bounds is not None and any(not (0 <= u <= width and 0 <= v <= height) for u, v in quad):
         return False
     edges = [(b[0] - a[0], b[1] - a[1]) for a, b in zip(quad, quad[1:] + quad[:1])]
     crosses = [a[0] * b[1] - a[1] * b[0] for a, b in zip(edges, edges[1:] + edges[:1])]
@@ -217,7 +227,7 @@ class RowHistory:
                     if item.recognition_vote:
                         fresh[item.token].append((r.frame, item))
         rows = sorted(capture.rows, key=lambda row: (
-            row.bbox if _valid_geometry(row) else (), row.text, row.ref,
+            row.bbox if _valid_geometry(row, capture.bounds) else (), row.text, row.ref,
         ))
         same_view = Counter((r.bbox, _text_key(r.text)) for r in rows)
         claims = Counter()
@@ -228,7 +238,7 @@ class RowHistory:
             candidates = {}
             if capture.space != "source":
                 reason = "unmapped_coordinates"
-            elif not _valid_geometry(row):
+            elif not _valid_geometry(row, capture.bounds):
                 reason = "invalid_geometry"
             elif len(row.text.splitlines()) != 1 or not _text_key(row.text):
                 reason = "not_single_row"

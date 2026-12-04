@@ -12,9 +12,16 @@ import sys
 import time
 import tracemalloc
 
-from task001_row_evidence import (
-    AbsenceWitness, FrameObservation, PairWitness, RowHistory, RowObservation, WitnessKind,
-)
+if __package__:
+    from . import task001_row_evidence as shadow
+else:
+    import task001_row_evidence as shadow
+
+FrameObservation = shadow.FrameObservation
+PairWitness = shadow.PairWitness
+RowHistory = shadow.RowHistory
+RowObservation = shadow.RowObservation
+WitnessKind = shadow.WitnessKind
 
 
 CANONICAL_BLOB = "eb560e59a252ff0c8435672f449ffca1aa74c785"
@@ -122,7 +129,9 @@ def grouping_proof(events, captures, history, metadata, input_check):
     records = {f: history.observe(capture) for f, capture in captures.items()}
     reversed_history = RowHistory(history.window)
     reversed_records = {
-        f: reversed_history.observe(FrameObservation(f, cap.shot, tuple(reversed(cap.rows)), cap.complete))
+        f: reversed_history.observe(FrameObservation(
+            f, cap.shot, tuple(reversed(cap.rows)), cap.complete, cap.space, cap.roi_to_source, cap.bounds,
+        ))
         for f, cap in captures.items()
     }
     if records != reversed_records or history.records != reversed_history.records:
@@ -161,7 +170,8 @@ def replay(artifacts):
             rows.append(RowObservation(row["text"], tuple(box[k] for k in ("x", "y", "width", "height")),
                                        row["polygon"], row["confidence"], row["source"],
                                        f"trace:{line}:before:{index}"))
-        captures[f] = FrameObservation(f, event["shot"], rows, complete=True)
+        captures[f] = FrameObservation(f, event["shot"], rows, complete=True,
+                                       bounds=(metadata["width"], metadata["height"]))
     input_check = {f: wire(item["before"]) for f, (_, item) in events.items()}
     records, proof = grouping_proof(events, captures, RowHistory("m8-46-54.2"), metadata, input_check)
     # Evaluate the decision at its own frame, not with later or missing evidence.
@@ -178,9 +188,8 @@ def replay(artifacts):
         decisions[f] = {"upper": asdict(a), "lower": asdict(b),
                         "decision": asdict(prefix.membership(a.token, b.token))}
         if f == 1546 and b.token is not None:
-            absence = AbsenceWitness(b.token, 1545, "boundary-contact-sheet:f1545:reviewed")
             decisions[f]["late_row_visibility"] = {
-                1545: prefix.visibility(b.token, 1545, absence), 1546: prefix.visibility(b.token, 1546),
+                1545: prefix.visibility(b.token, 1545), 1546: prefix.visibility(b.token, 1546),
             }
     start, end = (int(Decimal(t) * Decimal(str(metadata["frame_rate"]))) for t in trace[0]["window"])
     visible_controls = {}
