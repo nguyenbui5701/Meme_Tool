@@ -171,39 +171,96 @@ class RowVisibility:
         if not self.families:
             return
         by_text = defaultdict(list)
-        for segment in segments:
-            for line in segment.text.splitlines():
-                by_text[self.key(line)].append(segment)
-        ownership = {}
+        for index, segment in enumerate(segments):
+            for key in {self.key(line) for line in segment.text.splitlines()}:
+                by_text[key].append(index)
+
+        def compatible(support):
+            return [
+                index for index in by_text[self.key(support.row.text)]
+                if segments[index].first_frame <= support.frame <= segments[index].last_frame
+                and self.iou(support.row.bbox, bbox_at(segments[index], support.frame)) >= self.min_iou
+            ]
+
+        ownership = defaultdict(dict)
         protected = set().union(*self.families)
-        by_key_frame = defaultdict(list)
-        for history in self.support.values():
-            for support in history:
-                by_key_frame[self.key(support.row.text), support.frame].append(support)
         for token in sorted(protected):
             for support in self.support[token]:
-                key = self.key(support.row.text)
-                applicable = [
-                    segment for segment in by_text[key]
-                    if segment.first_frame <= support.frame <= segment.last_frame
-                    and self.iou(support.row.bbox, bbox_at(segment, support.frame)) >= self.min_iou
-                ]
-                if len(applicable) != 1 or len(applicable[0].text.splitlines()) != 1:
+                applicable = compatible(support)
+                if len(applicable) != 1 or len(segments[applicable[0]].text.splitlines()) != 1:
                     raise ValueError(f"protected row has {len(applicable)} valid units at frame {support.frame}"
                                      " (merged, missing, or duplicate row)")
-                ownership[id(applicable[0])] = applicable[0]
-        for segment in ownership.values():
-            for frame in range(segment.first_frame, segment.last_frame + 1):
-                # A sparse sample represents the same existing sample interval;
-                # dense snapshots cannot extend protection across unknown gaps.
-                frame_box = bbox_at(segment, frame)
-                supported = any(
-                    self.iou(support.row.bbox, frame_box) >= self.min_iou
-                    for f in range(frame, frame - self.step, -1)
-                    for support in by_key_frame[self.key(segment.text), f]
-                )
-                if not supported:
-                    raise ValueError(f"protected row export has no visibility support at frame {frame}")
+                samples = ownership[applicable[0]]
+                previous = samples.setdefault(support.frame, support)
+                if previous.token != token:
+                    raise ValueError(f"export has simultaneous distinct row owners at frame {support.frame}")
+
+        # A coalescer can retain the original BBoxObservations of a static row
+        # on both sides of a cut. Only an exact, unique original observation is
+        # eligible to corroborate such a handoff; text and overlap are not proof.
+        owned_keys = {self.key(segments[index].text) for index in ownership}
+        native_rows = {}
+        for history in self.support.values():
+            for support in history:
+                row = support.row
+                key = self.key(row.text)
+                if key in owned_keys:
+                    signature = key, support.frame, row.bbox, row.confidence, support.provenance
+                    native_rows[signature] = None if signature in native_rows else support
+
+        for index, samples in ownership.items():
+            segment = segments[index]
+            key = self.key(segment.text)
+            native = set()
+            for observation in segment.observations:
+                frame = observation.frame
+                if not segment.first_frame <= frame <= segment.last_frame:
+                    continue
+                signature = key, frame, observation.bbox, observation.confidence, observation.source
+                if signature not in native_rows:
+                    continue
+                support = native_rows[signature]
+                if support is None:
+                    raise ValueError(f"ambiguous observation lineage at frame {frame}")
+                if frame not in samples and compatible(support) != [index]:
+                    raise ValueError(f"ambiguous export lineage at frame {frame}")
+                previous = samples.setdefault(frame, support)
+                if previous.token != support.token:
+                    raise ValueError(f"conflicting row lineage at frame {frame}")
+                native.add(frame)
+            self._validate_owned_interval(segment, samples, native, bbox_at)
+
+    def _validate_owned_interval(self, segment, samples, native, bbox_at):
+        runs = []
+        current = None
+        for frame in range(segment.first_frame, segment.last_frame + 1):
+            sample = samples.get(frame)
+            if sample is not None:
+                if current is None or current.token != sample.token:
+                    runs.append([sample, sample, 0])
+                runs[-1][1] = sample
+                runs[-1][2] += frame in native and sample.provenance in {"ocr", "ocr_recovery"}
+                current = sample
+            # A retained sample can cover only its existing sparse sample interval.
+            if (current is None or frame - current.frame >= self.step
+                    or self.iou(current.row.bbox, bbox_at(segment, frame)) < self.min_iou):
+                raise ValueError(f"protected row export has no visibility support at frame {frame}")
+        if len(runs) <= 1:
+            return
+
+        if (segment.tracking != "static" or segment.bbox_keyframes
+                or segment.shot_index not in {start.row.shot_index for start, _, _ in runs}
+                or any(count < 2 for _, _, count in runs)):
+            raise ValueError("export lineage lacks corroborated static support across shots")
+        for (_, previous, _), (following, _, _) in zip(runs, runs[1:]):
+            if (following.row.shot_index != previous.row.shot_index + 1
+                    or following.frame != previous.frame + self.step
+                    or previous.frame not in native or following.frame not in native
+                    or following.provenance not in {"ocr", "ocr_recovery"}
+                    or following.predecessor is not None
+                    or self.support[previous.token][-1] != previous
+                    or self.support[following.token][0] != following):
+                raise ValueError(f"unproven row lineage handoff at frame {following.frame}")
 
     def permits_stationary_join(self, previous, following):
         """Only restrict the legacy short-gap join for a protected row instance."""
