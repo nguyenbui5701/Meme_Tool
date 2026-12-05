@@ -2633,11 +2633,15 @@ def _incompatible_multiline_writing_axes(first: Detection, second: Detection) ->
     # The quad's top edge can be horizontal for a vertical Han column.
     # Compare glyph advance along each local axis at a comparable glyph scale.
     for (row_n, _, row_w, row_h), (column_n, _, column_w, column_h) in ((a, b), (b, a)):
-        if (row_n >= 4 and .60 <= row_w / (row_n * row_h) <= 1.40
-                and 2 <= column_n <= 4 and column_h >= 1.25 * row_h
-                and column_w / column_h <= .60
-                and .60 <= column_w / row_h <= 1.35
+        if not (row_n >= 4 and .60 <= row_w / (row_n * row_h) <= 1.40
+                and column_h >= 1.25 * row_h and column_w / column_h <= .60
                 and .70 <= column_h / (column_n * column_w) <= 1.35):
+            continue
+        if column_n <= 4 and .60 <= column_w / row_h <= 1.35:
+            return True
+        # At different glyph scales the quad axes still give a reliable
+        # distinction when both rows have clear opposing elongation.
+        if column_w < .60 * row_h and row_w >= 3 * row_h and column_h >= 3 * column_w:
             return True
     return False
 
