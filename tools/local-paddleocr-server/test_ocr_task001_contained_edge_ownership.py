@@ -20,7 +20,7 @@ def pair(boxes=None, *, text=TEXT, missing_whole=(), missing_part=(), single_fra
     first, last = (2, 2) if single_frame else (2, 8)
     whole = track("canonical", TEXT, 0, 10, AT_EDGE, [
         obs(f, AT_EDGE) for f in range(11) if f not in missing_whole
-    ])
+    ], count=11)  # Archived aggregates can survive missing per-frame samples.
     part = track("contained", text, first, last, boxes[0], [
         obs(f, box) for f, box in zip(range(first, last + 1), boxes, strict=True) if f not in missing_part
     ])
