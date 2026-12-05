@@ -6465,13 +6465,55 @@ def coalesce_edge_clipped_motion_fragments(
         if fragment.last_frame > canonical.last_frame:
             transitions.append((max(fragment.first_frame, canonical.last_frame), canonical.last_frame, False))
         if not transitions:
-            # A contained observation may be a duplicate only where the two
-            # tracks are actually seen together at the boundary.
-            return not short_tail and any(
-                bbox_is_horizontally_clipped(part[f].bbox, metadata)
-                and boxes_overlap(part[f].bbox, whole[f].bbox)
-                for f in part if f in whole
-            )
+            if short_tail or not any(bbox_is_horizontally_clipped(o.bbox, metadata) for o in part.values()):
+                return False
+            # Deletion needs coverage of the sampled span, including any
+            # off-cadence native witness. Reuse/projection cannot fill a hole.
+            required = set(range(fragment.first_frame, fragment.last_frame + 1, max(1, sample_step_frames)))
+            required.add(fragment.last_frame)
+            required.update(o.frame for o in fragment.observations
+                            if o.source in {"ocr", "ocr_recovery"}
+                            and fragment.first_frame <= o.frame <= fragment.last_frame)
+            if not required <= part.keys():
+                return False
+            fragment_text = normalize_edge_fragment_text(fragment.text)
+
+            def covers(owner: SegmentDraft, samples: dict[int, BBoxObservation]) -> bool:
+                if not fragment_text or fragment_text not in normalize_edge_fragment_text(owner.text):
+                    return False
+                if not part.keys() <= samples.keys():
+                    return False
+                for frame, item in part.items():
+                    a, b = item.bbox, samples[frame].bbox
+                    if not boxes_overlap(a, b):
+                        return False
+                    ax, ay = bbox_center(a)
+                    bx, by = bbox_center(b)
+                    if not (a.y <= by <= a.y + a.height and b.y <= ay <= b.y + b.height):
+                        return False
+                    aligned = a.x <= bx <= a.x + a.width and b.x <= ax <= b.x + b.width
+                    clipped_subset = (
+                        bbox_is_horizontally_clipped(a, metadata)
+                        and b.x <= a.x and a.x + a.width <= b.x + b.width
+                    )
+                    if not (aligned or clipped_subset):
+                        return False
+                return True
+
+            if not covers(canonical, whole):
+                return False
+            for other in ordered:
+                if (other is canonical or other is fragment or id(other) in removed_ids
+                        or other.shot_index != fragment.shot_index
+                        or other.first_frame > fragment.first_frame or other.last_frame < fragment.last_frame):
+                    continue
+                _, alternative = native_samples(other)
+                if covers(other, alternative) and (
+                    normalize_edge_fragment_text(other.text) != normalize_edge_fragment_text(canonical.text)
+                    or any(alternative[f].bbox != whole[f].bbox for f in part)
+                ):
+                    return False
+            return True
         return all(matches(a, b, entering=entering) for a, b, entering in transitions)
 
     removed_ids: set[int] = set()
