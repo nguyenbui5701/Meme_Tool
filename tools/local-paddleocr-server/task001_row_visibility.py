@@ -6,7 +6,7 @@ import math
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from video_ocr_timeline_v4_smooth_fix3_no_flicker import Detection
+    from video_ocr_timeline_v4_smooth_fix3_no_flicker import BBoxObservation, Detection
 
 
 @dataclass(frozen=True)
@@ -16,6 +16,14 @@ class RowSupport:
     row: "Detection"
     provenance: str
     predecessor: int | None
+
+
+@dataclass(frozen=True)
+class _TemplateLineage:
+    original: "BBoxObservation"
+    selected: "BBoxObservation"
+    support: RowSupport
+    scope: tuple[int, int, int]
 
 
 @dataclass
@@ -47,6 +55,8 @@ class RowVisibility:
         self.families = set()
         self.proposals = {}
         self.reused_from = {}
+        self._template_lineage = {}
+        self._template_rejected = Counter()
 
     def _valid(self, row, frame, shot):
         box = row.bbox
@@ -244,6 +254,86 @@ class RowVisibility:
                 native.add(frame)
             self._validate_owned_interval(segment, samples, native, bbox_at)
 
+    @staticmethod
+    def _observation_signature(observation):
+        return observation.frame, observation.bbox, observation.confidence, observation.source
+
+    def _template_native_index(self):
+        by_signature = {}
+        by_frame = {}
+        for token, history in self.support.items():
+            for sample in history:
+                row = sample.row
+                signature = sample.frame, row.bbox, row.confidence, sample.provenance
+                by_signature[signature] = None if signature in by_signature else sample
+                key = token, sample.frame
+                by_frame[key] = None if key in by_frame or token != sample.token else sample
+        return by_signature, by_frame
+
+    def _commit_template_lineage(self, segment, original, refined, pairs, native_index):
+        if not pairs:
+            return
+        installed = segment.observations
+        if (len(installed) != len(refined) or any(a is not b for a, b in zip(installed, refined))
+                or installed[0].frame != segment.first_frame or installed[-1].frame != segment.last_frame):
+            self._template_rejected["incomplete replacement"] += len(pairs)
+            return
+        source_frames = Counter(o.frame for o in original)
+        selected_frames = Counter(o.frame for o in installed)
+        original_ids = {id(o) for o in original}
+        selected_ids = {id(o) for o in installed}
+        by_signature, by_frame = native_index
+        scope = segment.shot_index, segment.first_frame, segment.last_frame
+        committed = {}
+        for frame, raw, selected in pairs:
+            if raw is None or id(raw) not in original_ids:
+                self._template_rejected["missing original raw observation"] += 1
+                continue
+            if (id(selected) not in selected_ids or not scope[1] <= frame <= scope[2]
+                    or frame != raw.frame or frame != selected.frame
+                    or source_frames[frame] != 1 or selected_frames[frame] != 1):
+                self._template_rejected["invalid or ambiguous observation frame"] += 1
+                continue
+            # A blend explicitly uses raw. A tracker substitution may instead
+            # follow another instance and cannot claim native ownership here.
+            if selected.source != "ocr_tracker" or self.iou(raw.bbox, selected.bbox) < self.min_iou:
+                self._template_rejected["unproven tracking substitution"] += 1
+                continue
+            support = by_signature.get(self._observation_signature(raw))
+            if (support is None or support.row.shot_index != scope[0]
+                    or by_frame.get((support.token, frame)) is not support):
+                self._template_rejected["missing, ambiguous or foreign native support"] += 1
+                continue
+            row = support.row
+            if support.provenance == "reuse":
+                origin = self.reused_from.get(frame)
+                fresh = by_frame.get((support.token, origin))
+                previous = by_frame.get((support.token, frame - self.step))
+                if (origin != row.frame or row.frame >= frame or support.predecessor != frame - self.step
+                        or fresh is None or fresh.provenance != row.source or fresh.row != row
+                        or previous is None or previous.row != row or not self._valid(row, origin, scope[0])):
+                    self._template_rejected["unqualified reuse predecessor"] += 1
+                    continue
+            elif support.provenance != row.source or not self._valid(row, frame, scope[0]):
+                self._template_rejected["not a native original observation"] += 1
+                continue
+            committed[id(selected)] = _TemplateLineage(raw, selected, support, scope)
+        if committed:
+            self._template_lineage[id(segment)] = (segment, committed)
+
+    def _template_support(self, segment, observation, by_signature, evaluated):
+        entry = self._template_lineage.get(id(segment))
+        if entry is None or entry[0] is not segment:
+            return None
+        binding = entry[1].get(id(observation))
+        if (binding is None or binding.selected is not observation
+                or binding.original.frame != observation.frame
+                or binding.scope != (segment.shot_index, segment.first_frame, segment.last_frame)
+                or self.iou(observation.bbox, evaluated) < self.min_iou):
+            return None
+        support = by_signature.get(self._observation_signature(binding.original))
+        return support if support is binding.support else None
+
     def _qualified_reading_runs(self, segments, protected, bbox_at):
         """Corroborate a whole same-shot run, not an alias between text keys."""
         by_signature = {}
@@ -290,12 +380,15 @@ class RowVisibility:
                 frame = obs.frame
                 if not segment.first_frame <= frame <= segment.last_frame:
                     continue
-                sample = by_signature.get((frame, obs.bbox, obs.confidence, obs.source))
+                evaluated = bbox_at(segment, frame)
+                sample = by_signature.get(self._observation_signature(obs))
+                if sample is None and obs.source == "ocr_tracker":
+                    sample = self._template_support(segment, obs, by_signature, evaluated)
                 if sample is None or frame in run:
                     break
                 row = sample.row
                 if (row.shot_index != segment.shot_index or sample not in predecessor
-                        or self.iou(row.bbox, bbox_at(segment, frame)) < self.min_iou):
+                        or self.iou(row.bbox, evaluated) < self.min_iou):
                     break
                 if sample.provenance in fresh_sources:
                     if sample.provenance != row.source or not self._valid(row, frame, segment.shot_index):

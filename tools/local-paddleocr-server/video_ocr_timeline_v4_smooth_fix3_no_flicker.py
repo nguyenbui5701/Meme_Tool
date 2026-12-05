@@ -454,6 +454,7 @@ def main() -> int:
                 metadata=metadata,
                 match_threshold=args.motion_template_match_threshold,
                 smooth_profile=args.motion_profile == "smooth",
+                row_visibility=row_visibility,
             )
         finalize_motion_tracking(
             segments,
@@ -5212,6 +5213,7 @@ def refine_motion_observations_with_template_tracking(
     metadata: VideoMetadata,
     match_threshold: float,
     smooth_profile: bool = True,
+    row_visibility: RowVisibility | None = None,
 ) -> None:
     """Refine moving OCR centers against the source pixels at every frame."""
     threshold = min(1.0, max(0.0, match_threshold))
@@ -5219,7 +5221,12 @@ def refine_motion_observations_with_template_tracking(
     if not cap.isOpened():
         return
     try:
+        native_index = row_visibility._template_native_index() if row_visibility is not None else None
         for segment in segments:
+            if row_visibility is not None:
+                row_visibility._template_lineage.pop(id(segment), None)
+            original = tuple(segment.observations) if row_visibility is not None else ()
+            pairs = [] if row_visibility is not None else None
             observations = normalize_segment_observations(segment)
             if not raw_observations_show_motion(observations):
                 continue
@@ -5230,9 +5237,12 @@ def refine_motion_observations_with_template_tracking(
                 metadata=metadata,
                 match_threshold=threshold,
                 smooth_profile=smooth_profile,
+                **({"_lineage_pairs": pairs} if pairs is not None else {}),
             )
             if len(refined) >= 2:
                 replace_segment_observations(segment, refined)
+                if row_visibility is not None:
+                    row_visibility._commit_template_lineage(segment, original, refined, pairs, native_index)
     finally:
         cap.release()
 
@@ -5265,6 +5275,7 @@ def track_segment_observations(
     match_threshold: float,
     smooth_profile: bool = True,
     skip_redundant_matches: bool = True,
+    _lineage_pairs: list[tuple[int, BBoxObservation | None, BBoxObservation]] | None = None,
 ) -> list[BBoxObservation]:
     by_frame = {item.frame: item for item in observations}
     cap.set(cv2.CAP_PROP_POS_FRAMES, segment.first_frame)
@@ -5318,6 +5329,8 @@ def track_segment_observations(
             prefer_direct_ocr=smooth_profile,
         )
         if selected is not None:
+            if _lineage_pairs is not None and selected is not raw:
+                _lineage_pairs.append((frame_index, raw, selected))
             previous_center = np.array(bbox_center(previous_bbox), dtype=float)
             selected_center = np.array(bbox_center(selected.bbox), dtype=float)
             measured_velocity = selected_center - previous_center
