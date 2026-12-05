@@ -1445,6 +1445,14 @@ def collect_video_detections(
                     recovered_label_count += len(recovered)
                     frame_detections.extend(recovered)
                     diagnostics["uncertain"] = diagnostics.get("uncertain", False) or bool(recovered)
+                    if proposals is not None:
+                        native_child = _recover_independent_composite(
+                            ocr=ocr, frame=frame, detections=frame_detections, proposals=proposals,
+                            history=label_history, frame_index=frame_index, shot_index=shot_index,
+                        )
+                        if native_child is not None:
+                            recovered_label_count += 1
+                            diagnostics["uncertain"] = True
                     label_history = [d for d in label_history if frame_index - d.frame <= 6]
                     label_history.extend(d for d in frame_detections if is_recoverable_label(d, metadata.width, metadata.height))
                 refresh_interval = ocr_refresh_interval(
@@ -1637,6 +1645,157 @@ def recover_rotated_labels(
                 recovered.append(min(matches, key=lambda d: math.dist(bbox_center(d.bbox), center)))
                 break
     return recovered
+
+
+def _recover_independent_composite(
+    *, ocr: Any, frame: np.ndarray, detections: list[Detection],
+    proposals: list[tuple[Detection, tuple[Detection, ...]]],
+    history: list[Detection], frame_index: int, shot_index: int,
+) -> Detection | None:
+    """Replace a witnessed singleton composite only after one real ROI read."""
+    height, width = frame.shape[:2]
+
+    def valid(row: Detection) -> bool:
+        b = row.bbox
+        if (row.shot_index != shot_index or not .85 <= row.confidence <= 1
+                or not re.fullmatch(r"[\u3400-\u9fff]{2,8}", row.text)
+                or not (0 <= b.x < b.x + b.width <= width and 0 <= b.y < b.y + b.height <= height)
+                or b.width <= b.height or len(row.polygon) != 4):
+            return False
+        q = np.asarray(row.polygon, dtype=float)
+        if (q.shape != (4, 2) or not np.isfinite(q).all()
+                or np.any(q.min(axis=0) < [b.x - 1e-6, b.y - 1e-6])
+                or np.any(q.max(axis=0) > [b.x + b.width + 1e-6, b.y + b.height + 1e-6])):
+            return False
+        edges = np.roll(q, -1, axis=0) - q
+        nxt = np.roll(edges, -1, axis=0)
+        turns = edges[:, 0] * nxt[:, 1] - edges[:, 1] * nxt[:, 0]
+        return bool(np.all(turns > 0) or np.all(turns < 0))
+
+    def pair(left: PixelBBox, right: PixelBBox) -> bool:
+        return (left.x + left.width < right.x
+                and max(left.height, right.height) <= 1.5 * min(left.height, right.height)
+                and abs(bbox_center(left)[1] - bbox_center(right)[1]) <= min(left.height, right.height) * .3)
+
+    recent: dict[int, dict[str, list[Detection]]] = {}
+    for item in history:
+        if (item.source == "ocr" and 1 <= frame_index - item.frame <= 6
+                and is_recoverable_label(item, width, height) and valid(item)):
+            recent.setdefault(item.frame, {}).setdefault(item.text, []).append(item)
+    reason = "insufficient fresh independent pair history"
+    if len(recent) < 2:
+        return None
+    singleton = {id(p) for p, parts in proposals if len(parts) == 1 and p == parts[0]}
+    eligible = []
+    for index, parent in enumerate(detections):
+        if (id(parent) not in singleton or parent.frame != frame_index
+                or parent.source != "ocr" or not valid(parent)):
+            continue
+        box = parent.bbox
+        inside = [d for d in detections if d is not parent
+                  and bbox_intersection_coverage_of_smaller(box, d.bbox) >= .5]
+        for cut in range(2, len(parent.text) - 1):
+            a, b = parent.text[:cut], parent.text[cut:]
+            if a == b or not inside:
+                continue
+            if len(inside) != 1:
+                continue
+            sibling, = inside
+            if (sibling.text not in {a, b} or sibling.frame != frame_index
+                    or sibling.source not in {"ocr", "ocr_recovery"} or not valid(sibling)
+                    or bbox_intersection_coverage_of_smaller(box, sibling.bbox) < .8):
+                continue
+            expected = b if sibling.text == a else a
+            witness = []
+            competing = False
+            for previous, labels in sorted(recent.items()):
+                aa, bb = labels.get(a, ()), labels.get(b, ())
+                if len(aa) > 1 or len(bb) > 1:
+                    competing = True
+                    break
+                if len(aa) != 1 or len(bb) != 1 or not pair(aa[0].bbox, bb[0].bbox):
+                    continue
+                known, missing = (aa[0], bb[0]) if sibling.text == a else (bb[0], aa[0])
+                if bbox_iou(known.bbox, sibling.bbox) < .5:
+                    continue
+                dx, dy = (round_int(v - u) for u, v in zip(bbox_center(known.bbox), bbox_center(sibling.bbox)))
+                predicted = replace(missing.bbox, x=missing.bbox.x + dx, y=missing.bbox.y + dy)
+                if bbox_intersection_coverage_of_smaller(box, predicted) < .8:
+                    continue
+                witness.append((previous, predicted))
+            if not competing and len(witness) >= 2:
+                eligible.append((index, parent, sibling, expected, witness))
+    reason = "no unique compatible missing child"
+    if len(eligible) != 1:
+        return None
+    index, parent, sibling, expected, witness = eligible[0]
+    box, peer = parent.bbox, sibling.bbox
+    reference = witness[-1][1]
+    if any(bbox_iou(reference, prior) < .5 for _, prior in witness):
+        reason = "inconsistent native geometry"
+        return None
+    missing_left = parent.text == expected + sibling.text
+    if not (pair(reference, peer) if missing_left else pair(peer, reference)):
+        reason = "non-independent predicted geometry"
+        return None
+    # Split in the evidenced blank interval rather than in either label.
+    boundary = ((reference.x + reference.width + peer.x) // 2 if missing_left
+                else (peer.x + peer.width + reference.x) // 2)
+    x0, x1 = (box.x, boundary) if missing_left else (boundary, box.x + box.width)
+    y0, y1 = box.y, box.y + box.height
+    roi = (x0, y0, x1, y1)
+    if not (box.x <= x0 < x1 <= box.x + box.width and min(y1 - y0, x1 - x0) > 1
+            and bbox_intersection_coverage_of_smaller(
+                box, PixelBBox(x0, y0, x1 - x0, y1 - y0)) == 1.):
+        reason = "invalid ROI"
+        return None
+    raw = None
+    called = True
+    try:
+        raw = ocr.ocr(cv2.cvtColor(frame[y0:y1, x0:x1], cv2.COLOR_BGR2RGB), cls=True)
+        if sum(len(page or ()) for page in (raw or ())) != 1:
+            reason = "expected one raw row"
+            return None
+        recovered = normalize_ocr_results(
+            raw, frame_index=frame_index, shot_index=shot_index, width=width, height=height,
+            coordinate_scale=1, offset_x=x0, offset_y=y0,
+        )
+    except Exception:
+        reason = "ROI invocation or normalization failed"
+        return None
+    reason = "unexpected reading, confidence or geometry"
+    if len(recovered) != 1:
+        return None
+    child, = recovered
+    native = child.bbox
+    if (child.frame != frame_index or child.source != "ocr" or child.text != expected
+            or not valid(child) or bbox_iou(reference, native) < .5
+            or not (x0 <= native.x < native.x + native.width <= x1
+                    and y0 <= native.y < native.y + native.height <= y1)):
+        return None
+    left, right = (native, peer) if missing_left else (peer, native)
+    if (not pair(left, right)
+            or bbox_intersection_coverage_of_smaller(box, native) < .8):
+        return None
+    # Check the uncovered parent pixels for a coherent glyph-sized stroke.
+    # The exact concatenation is necessary but is not proof that this area is blank.
+    gray = cv2.cvtColor(frame[y0:y1, box.x:box.x + box.width], cv2.COLOR_BGR2GRAY)
+    edges = cv2.Canny(gray, 40, 120)
+    for b in (left, right):
+        edges[max(0, b.y - y0 - 2):b.y + b.height - y0 + 2,
+              max(0, b.x - box.x - 2):b.x + b.width - box.x + 2] = 0
+    _, _, stats, _ = cv2.connectedComponentsWithStats(edges, connectivity=8)
+    glyph_extent = min(left.height, right.height) * .25
+    if any(w >= glyph_extent and h >= glyph_extent for _, _, w, h, _ in stats[1:]):
+        reason = "unmatched visible stroke"
+        return None
+    native_child = replace(child, source="ocr_recovery")
+    # Keep the original parent proposal as raw evidence; only the tracking
+    # view and its emitted singleton gain the genuine new OCR row.
+    proposals.append((native_child, (native_child,)))
+    detections[index] = native_child
+    reason = "accepted native child"
+    return native_child
 
 
 def reread_suspect_rotated_labels(
