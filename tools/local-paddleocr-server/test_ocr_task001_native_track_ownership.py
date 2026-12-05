@@ -78,6 +78,30 @@ class ReadingTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "valid units"):
             check(state, [a, b, competing])
 
+    def test_competing_lineage_owner_is_rejected(self):
+        state, a, b = readings()
+        competing = replace(a, id="another")
+        with self.assertRaisesRegex(ValueError, "valid units"):
+            check(state, [a, b, competing])
+
+    def test_ambiguous_signature_and_nearby_alternate_native_peer(self):
+        for ambiguous_signature in (True, False):
+            with self.subTest(ambiguous_signature=ambiguous_signature):
+                state, a, b = readings()
+                sample = state.support[3][0]
+                row = sample.row if ambiguous_signature else replace(sample.row, confidence=.91)
+                state.support[4].append(replace(sample, token=4, row=row))
+                with self.assertRaisesRegex(ValueError, "valid units"):
+                    check(state, [a, b])
+
+    def test_copied_unrelated_native_rows_do_not_establish_physical_lineage(self):
+        state, a, b = readings()
+        a.observations = [replace(obs, bbox=LOWER) if obs.frame in (3, 4) else obs for obs in a.observations]
+        state.support[3] = [replace(s, row=replace(s.row, bbox=LOWER)) for s in state.support[3]]
+        a.cover_bbox = ocr.PixelBBox(10, 10, 100, 70)
+        with self.assertRaisesRegex(ValueError, "valid units"):
+            check(state, [a, b])
+
     def test_alternate_chain_cannot_use_missing_derived_or_wrong_observations(self):
         for case in ("gap", "derived", "signature", "shot", "predecessor", "reuse"):
             with self.subTest(case=case):

@@ -175,15 +175,22 @@ class RowVisibility:
             for key in {self.key(line) for line in segment.text.splitlines()}:
                 by_text[key].append(index)
 
+        protected = set().union(*self.families)
+        qualified = self._qualified_reading_runs(segments, protected, bbox_at)
+        by_sample = defaultdict(list)
+        for index, run in qualified.items():
+            for support in run.values():
+                by_sample[support].append(index)
+
         def compatible(support):
-            return [
+            exact = [
                 index for index in by_text[self.key(support.row.text)]
                 if segments[index].first_frame <= support.frame <= segments[index].last_frame
                 and self.iou(support.row.bbox, bbox_at(segments[index], support.frame)) >= self.min_iou
             ]
+            return sorted(set(exact).union(by_sample.get(support, ())))
 
         ownership = defaultdict(dict)
-        protected = set().union(*self.families)
         for token in sorted(protected):
             for support in self.support[token]:
                 applicable = compatible(support)
@@ -210,6 +217,13 @@ class RowVisibility:
 
         for index, samples in ownership.items():
             segment = segments[index]
+            if index in qualified:
+                run = qualified[index]
+                for frame, support in run.items():
+                    if compatible(support) != [index] or samples.setdefault(frame, support) != support:
+                        raise ValueError(f"ambiguous export lineage at frame {frame}")
+                self._validate_owned_interval(segment, samples, run, bbox_at, verified_variants=True)
+                continue
             key = self.key(segment.text)
             native = set()
             for observation in segment.observations:
@@ -230,7 +244,98 @@ class RowVisibility:
                 native.add(frame)
             self._validate_owned_interval(segment, samples, native, bbox_at)
 
-    def _validate_owned_interval(self, segment, samples, native, bbox_at):
+    def _qualified_reading_runs(self, segments, protected, bbox_at):
+        """Corroborate a whole same-shot run, not an alias between text keys."""
+        by_signature = {}
+        by_frame = defaultdict(list)
+        predecessor = {}
+        freshly_seen = set()
+        fresh_sources = {"ocr", "ocr_recovery"}
+        for token, history in self.support.items():
+            last = None
+            for sample in history:
+                row = sample.row
+                signature = sample.frame, row.bbox, row.confidence, sample.provenance
+                by_signature[signature] = None if signature in by_signature else sample
+                by_frame[row.shot_index, sample.frame].append(sample)
+                if (sample.token == token
+                        and sample.predecessor == (None if last is None else last.frame)
+                        and (last is None or (
+                            last.frame < sample.frame and last.row.shot_index == row.shot_index
+                            and self.key(last.row.text) == self.key(row.text)
+                        ))):
+                    predecessor[sample] = last
+                    if sample.provenance == row.source and row.source in fresh_sources and sample.frame == row.frame:
+                        freshly_seen.add((token, row))
+                last = sample
+
+        def local_peer(a, b):
+            if self.iou(a, b) < self.min_iou:
+                return False
+            dx = abs((2 * a.x + a.width) - (2 * b.x + b.width))
+            dy = abs((2 * a.y + a.height) - (2 * b.y + b.height))
+            return dx < min(a.width, b.width) and dy < min(a.height, b.height)
+
+        def linked(a, b, peers):
+            return [p for p in peers if p.provenance in fresh_sources and local_peer(a.row.bbox, p.row.bbox)] == [b]
+
+        qualified = {}
+        for index, segment in enumerate(segments):
+            if len(segment.text.splitlines()) != 1:
+                continue
+            key = self.key(segment.text)
+            run = {}
+            mismatched_protected = False
+            for obs in segment.observations:
+                frame = obs.frame
+                if not segment.first_frame <= frame <= segment.last_frame:
+                    continue
+                sample = by_signature.get((frame, obs.bbox, obs.confidence, obs.source))
+                if sample is None or frame in run:
+                    break
+                row = sample.row
+                if (row.shot_index != segment.shot_index or sample not in predecessor
+                        or self.iou(row.bbox, bbox_at(segment, frame)) < self.min_iou):
+                    break
+                if sample.provenance in fresh_sources:
+                    if sample.provenance != row.source or not self._valid(row, frame, segment.shot_index):
+                        break
+                elif sample.provenance == "reuse":
+                    prior = predecessor[sample]
+                    origin = self.reused_from.get(frame)
+                    if (prior is None or prior.row != row or frame - prior.frame != self.step
+                            or origin != row.frame or origin >= frame
+                            or not self._valid(row, origin, segment.shot_index)
+                            or (sample.token, row) not in freshly_seen):
+                        break
+                else:
+                    break
+                if any(other != sample and local_peer(row.bbox, other.row.bbox)
+                       for other in by_frame[row.shot_index, frame]):
+                    break
+                mismatched_protected |= sample.token in protected and self.key(row.text) != key
+                run[frame] = sample
+            else:
+                ordered = sorted(run)
+                if (not mismatched_protected or not ordered
+                        or ordered != list(range(segment.first_frame, segment.last_frame + 1, self.step))
+                        or sum(s.provenance in fresh_sources and self.key(s.row.text) == key for s in run.values()) < 2):
+                    continue
+                for current, following in zip(ordered, ordered[1:]):
+                    a, b = run[current], run[following]
+                    if a.token == b.token:
+                        if predecessor[b] != a:
+                            break
+                    elif (a.provenance not in fresh_sources or b.provenance not in fresh_sources
+                          or self.key(a.row.text) == self.key(b.row.text)
+                          or not linked(a, b, by_frame[b.row.shot_index, b.frame])
+                          or not linked(b, a, by_frame[a.row.shot_index, a.frame])):
+                        break
+                else:
+                    qualified[index] = run
+        return qualified
+
+    def _validate_owned_interval(self, segment, samples, native, bbox_at, *, verified_variants=False):
         runs = []
         current = None
         for frame in range(segment.first_frame, segment.last_frame + 1):
@@ -245,7 +350,7 @@ class RowVisibility:
             if (current is None or frame - current.frame >= self.step
                     or self.iou(current.row.bbox, bbox_at(segment, frame)) < self.min_iou):
                 raise ValueError(f"protected row export has no visibility support at frame {frame}")
-        if len(runs) <= 1:
+        if len(runs) <= 1 or verified_variants:
             return
 
         if (segment.tracking != "static" or segment.bbox_keyframes
