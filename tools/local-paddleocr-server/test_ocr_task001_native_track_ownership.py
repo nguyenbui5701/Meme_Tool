@@ -4,6 +4,7 @@ from dataclasses import replace
 import unittest
 
 from test_ocr_task001_track_protection import obs, track
+from test_ocr_task001_export_ownership import UPPER, LOWER, check, draft, fresh, visibility
 import video_ocr_timeline_v4_smooth_fix3_no_flicker as ocr
 
 
@@ -52,6 +53,47 @@ class SuppressionTests(unittest.TestCase):
         b = sign("b", TEXT, 99)
         b.observations.append(obs(3, (70, 90, 40, 160)))
         self.assert_tracks([a, b], ["a"])
+
+
+def readings():
+    state = visibility()
+    a = [fresh(state, f, ("X", UPPER))[0] for f in range(2)]
+    protected, peer = fresh(state, 2, ("X", UPPER), ("Y", LOWER))
+    a.append(protected)
+    a.extend(fresh(state, f, ("Z", UPPER))[0] for f in (3, 4))
+    a.append(fresh(state, 5, ("X", UPPER))[0])
+    return state, draft("Z", UPPER, 0, 5, evidence=a), draft("Y", LOWER, 2, 2, number=2, evidence=[peer])
+
+
+class ReadingTests(unittest.TestCase):
+    def test_same_shot_native_variant_and_recurrence_preserve_representative(self):
+        state, a, b = readings()
+        check(state, [a, b])
+        self.assertEqual(a.text, "Z")
+        self.assertEqual(len(a.observations), 6)
+
+    def test_competing_exact_owner_is_rejected(self):
+        state, a, b = readings()
+        competing = draft("X", UPPER, 0, 2, number=3)
+        with self.assertRaisesRegex(ValueError, "valid units"):
+            check(state, [a, b, competing])
+
+    def test_alternate_chain_cannot_use_missing_derived_or_wrong_observations(self):
+        for case in ("gap", "derived", "signature", "shot", "predecessor", "reuse"):
+            with self.subTest(case=case):
+                state, a, b = readings()
+                if case == "gap":
+                    a.observations.pop(3)
+                elif case in {"derived", "reuse"}:
+                    a.observations[3] = replace(a.observations[3], source="edge_projected" if case == "derived" else "reuse")
+                elif case == "signature":
+                    a.observations[3] = replace(a.observations[3], confidence=.95)
+                else:
+                    event = state.support[3][0]
+                    state.support[3][0] = (replace(event, row=replace(event.row, shot_index=1)) if case == "shot"
+                                           else replace(event, predecessor=2))
+                with self.assertRaises(ValueError):
+                    check(state, [a, b])
 
 
 if __name__ == "__main__":
