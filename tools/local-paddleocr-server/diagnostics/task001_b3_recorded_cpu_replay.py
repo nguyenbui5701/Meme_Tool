@@ -34,6 +34,7 @@ VERSIONS = {
 MEDIA_SHA = "30ecc167f07e0e9b7547e094b905de0947a27d4ec42cbbe32e2dc9d99036471e"
 REF_SHA = "303442d2127f9578026024952961ca4d314851b0285049361d490728803720d3"
 BUNDLES = {
+    "r4": ("1cc81b3b659ac1b58aa3d3ef096a6ad35c60f20de23b0e12aff25b560ee58782", 21),
     "runtime": ("99564d3797fd0bd5a5d4fa73c37f5f991123c59939ae68959d8b683f285eec52", 24),
     "r3": ("7a77e6daa75c49edada699e59493b183e667fde5cae9c21313646b8e5f7cfe47", 21),
 }
@@ -205,14 +206,126 @@ def row(o, raw):
     return o.Detection(**{**raw, "bbox": o.PixelBBox(**raw["bbox"]), "polygon": tuple(map(tuple, raw["polygon"]))})
 
 
-def reconstruct(o, helper, events, args, meta, *, corrected):
+GROUP_FRAMES = {1064, 1065, 1066}
+REUSE_FRAMES = {1086, 1087}
+PREDECESSOR = 1085
+HISTORICAL_ERROR = "protected row has 2 valid units at frame 1064 (merged, missing, or duplicate row)"
+
+
+def frame_diffs(before, after):
+    differences = []
+    for index in range(max(len(before), len(after))):
+        a = before[index] if index < len(before) else {}
+        b = after[index] if index < len(after) else {}
+        if a != b:
+            differences.append({"row": index, "fields": {
+                k: {"historical": a.get(k), "corrected": b.get(k)} for k in sorted(a.keys() | b.keys())
+                if k not in a or k not in b or a[k] != b[k]
+            }})
+    return differences
+
+
+def compare_corrected(old, actual, inputs, changes, reuse):
+    frame_set = set(range(FIRST, LAST))
+    require(frame_set, set(old), "historical frame grid")
+    require(frame_set, set(actual), "corrected frame grid")
+    regrouped = {}
+    for change in detached(changes):
+        f, parent, children = change["frame"], change["parent"], change["inputs"]
+        original = inputs[f]
+        require("fresh", original["mode"], f"regroup input {f} mode")
+        require(1, original["detections"].count(parent), f"regroup input {f} parent identity")
+        require(1, original["proposals"].count([parent, children]), f"regroup input {f} component identity")
+        require(children, change["outputs"], f"regroup output {f} original components")
+        if len(children) != 2 or children[0] == children[1]:
+            raise ValueError(f"Ambiguous component rows at {f}")
+        for item in children:
+            require((f, original["shot"], "ocr", True),
+                    (item["frame"], item["shot_index"], item["source"], bool(item["polygon"])),
+                    f"regroup input {f} native provenance")
+        regrouped.setdefault(f, []).append((parent, children))
+
+    def replace_unique(rows, parent, children, frame):
+        require(1, rows.count(parent), f"frame {frame} output parent identity")
+        index = rows.index(parent)
+        return [*rows[:index], *children, *rows[index + 1:]]
+
+    def unique_pair(frame):
+        pairs = regrouped.get(frame, ())
+        if len(pairs) != 1:
+            raise ValueError(f"Missing or ambiguous regrouped parent at {frame}")
+        return pairs[0]
+
+    parent, children = unique_pair(PREDECESSOR)
+    indices = [old[PREDECESSOR].index(c) for c in children if old[PREDECESSOR].count(c) == 1]
+    if len(indices) != 2 or indices[1] != indices[0] + 1:
+        raise ValueError("Ambiguous f1085 parent-to-component placement")
+
+    for frame in sorted(frame_set):
+        expected = old[frame]
+        if frame in GROUP_FRAMES:
+            seed, parts = unique_pair(frame)
+            expected = replace_unique(expected, seed, parts, frame)
+        elif frame in REUSE_FRAMES:
+            require(PREDECESSOR, reuse.get(frame), f"frame {frame} native predecessor")
+            e = inputs[frame]
+            require(("reuse", parent["shot_index"]), (e["mode"], e["shot"]), f"frame {frame} reuse scope")
+            parent_clone = dict(parent, frame=frame, source="reuse", polygon=[])
+            require(1, e["detections"].count(parent_clone), f"frame {frame} clone parent identity")
+            inherited = [dict(c, frame=frame, source="reuse") for c in children]
+            positions = [expected.index(c) for c in inherited if expected.count(c) == 1]
+            if len(positions) != 2 or positions[1] != positions[0] + 1:
+                raise ValueError(f"Ambiguous frame {frame} replacement lineage")
+            expected = [dict(c, polygon=[]) if i in positions else c for i, c in enumerate(expected)]
+        if expected != actual[frame]:
+            raise ValueError(f"Unexpected corrected fields at {frame}: {frame_diffs(expected, actual[frame])!r}")
+    diffs = {frame: frame_diffs(old[frame], actual[frame]) for frame in sorted(frame_set)}
+    require(GROUP_FRAMES | REUSE_FRAMES, {f for f, delta in diffs.items() if delta}, "exact changed frame set")
+    return diffs
+
+
+def bind_historical(status, ledger, events, command):
+    revision, blob = VERSIONS["historical"]
+    for key, value in {"source": [revision, blob], "row_helper": ROW_BLOB, "media": MEDIA_SHA,
+                       "reference": REF_SHA, "verdict": "HISTORICAL_PASS",
+                       "matched_retained_checkpoints": 13, "validator": HISTORICAL_ERROR}.items():
+        require(value, status.get(key), "historical receipt " + key)
+    require("0d65f0dbe01322b90ffe18e7a85c39ef1c620551", command.get("source"), "historical diagnostic SHA")
+    logged = {k: [e for e in ledger if e["kind"] == k]
+              for k in ("collector", "validator_input", "validator_rejection")}
+    collector, = logged["collector"]
+    retained, = (e for e in events if e["kind"] == "validator")
+    original, = (e for e in events if e["kind"] == "collector")
+    for key in ("support", "families", "reuse"):
+        if collector[key] != retained[key]:
+            raise ValueError(f"Historical {key} evidence mismatch")
+    if [collector["rows"], collector["boundaries"]] != original["output"]:
+        raise ValueError("Historical collector evidence mismatch")
+    if logged["validator_input"] != [{"kind": "validator_input", "drafts": retained["drafts"]}]:
+        raise ValueError("Historical final draft evidence mismatch")
+    require([{"kind": "validator_rejection", "text": HISTORICAL_ERROR}], logged["validator_rejection"],
+            "historical rejection evidence")
+    comparable = [e for e in events if e["kind"] == "stage" and e["rows"] is not None]
+    key_set = {(e["name"], e["event"]) for e in comparable}
+    snapshots = [e for e in ledger if e["kind"] == "stage" and (e["name"], e["event"]) in key_set]
+    require(13, len(comparable), "comparable stage count")
+    if sorted(snapshots, key=lambda e: (e["name"], e["event"])) != sorted(
+        comparable, key=lambda e: (e["name"], e["event"]),
+    ):
+        raise ValueError("Historical stage evidence mismatch")
+    return {"historical_revision": revision, "historical_diagnostic": command["source"],
+            "verified_checkpoints": len(comparable), "verified_collector_rows": len(collector["rows"]),
+            "validator_rejection": HISTORICAL_ERROR}
+
+
+def reconstruct(o, helper, events, args, meta, *, corrected, log=None):
     v = helper.RowVisibility(metadata=meta, sample_step=args.sample_step_frames, max_gap=args.max_gap_frames,
                              text_key=o.normalize_text, iou=o.bbox_iou, min_iou=args.iou_threshold)
     expected = {r["frame"]: r["rows"] for r in events if r["kind"] == "frame_output"}
     inputs = [r for r in events if r["kind"] == "frame_input"]
     require(list(range(FIRST, LAST)), [r["frame"] for r in inputs], "recorded frames")
     require(set(range(FIRST, LAST)), set(expected), "recorded output coverage")
-    detections, changed, changes = [], [], []
+    detections, changed, changes, actual = [], [], [], {}
     carry = {}
     for e in inputs:
         f, shot = e["frame"], e["shot"]
@@ -249,10 +362,16 @@ def reconstruct(o, helper, events, args, meta, *, corrected):
                 replace(b, frame=f, source="reuse", polygon=()) for b in bs
             ] for a, bs in carry.items()}
             result = v.reuse([b for a in rows for b in reused.get(a, [a])], f, shot)
-        if detached(result) != expected[f]:
+        actual[f] = detached(result)
+        if actual[f] != expected[f]:
             changed.append(f)
         detections.extend(result)
-    require([1064, 1065, 1066] if corrected else [], changed, "changed collector frames")
+    if corrected:
+        diffs = compare_corrected(expected, actual, {e["frame"]: e for e in inputs}, changes, v.reused_from)
+        if log is not None:
+            log("comparison", per_frame=diffs, regrouped=changes)
+    else:
+        require([], changed, "historical changed collector frames")
     return v, detections, changes
 
 
@@ -283,22 +402,27 @@ def run_stages(o, program, scope_args, output, compare):
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("mode", choices=VERSIONS)
-    for arg in ("source", "video", "reference", "runtime", "r3", "out"):
+    for arg in ("source", "video", "reference", "runtime", "r3", "r4", "out"):
         cli.add_argument("--" + arg, type=Path, required=True)
     cli.add_argument("--preflight", action="store_true")
-    cli.add_argument("--historical-status", type=Path)
     a = cli.parse_args()
+    if a.mode != "corrected":
+        cli.error("R4-R1 permits only corrected replay; historical execution is closed")
     media = a.video.resolve()
     require("m7.mp4", media.name, "source media name")
     require(MEDIA_SHA, sha256_file(media), "original media SHA256")
     require(REF_SHA, sha256_file(a.reference), "reference SHA256")
     inputs = bundle(a.runtime, "runtime", ("l1/execution.json", "l1/ledger.jsonl"))
-    bundle(a.r3, "r3")
+    r3 = bundle(a.r3, "r3", ("combined-qualified.json",))
+    prior = bundle(a.r4, "r4", ("historical/status.json", "historical/ledger.jsonl", "historical-command.json"))
     recorded = json.loads(inputs["l1/execution.json"])
     require([FIRST, LAST], recorded["frames"], "recorded interval")
     require(VERSIONS["historical"][0], recorded["executed_sha"], "recorded source")
     require({"media": MEDIA_SHA, "reference": REF_SHA}, recorded["hashes"], "recorded input hashes")
     events = [json.loads(line) for line in inputs["l1/ledger.jsonl"].splitlines()]
+    historical = bind_historical(json.loads(prior["historical/status.json"]),
+                                 [json.loads(line) for line in prior["historical/ledger.jsonl"].splitlines()],
+                                 events, json.loads(prior["historical-command.json"].decode("utf-8-sig")))
     reference = json.loads(a.reference.read_bytes())
     v = reference["video"]
     require((1920,1080,2785,30.0), (v["width"],v["height"],v["total_frames"],v["frame_rate"]), "metadata")
@@ -313,7 +437,9 @@ def main():
 
         try:
             with block_models(log):
-                execute(a, recorded, events, v, media, log, status)
+                log("historical_binding", **historical)
+                execute(a, recorded, events, v, media, log, status,
+                        verified_r3=json.loads(r3["combined-qualified.json"]))
         finally:
             status["counts"] = dict(counts)
             with (a.out / "status.json").open("x", encoding="utf8") as dst:
@@ -321,7 +447,7 @@ def main():
     print(json.dumps(status, ensure_ascii=False))
 
 
-def execute(a, recorded, events, v, media, log, status):
+def execute(a, recorded, events, v, media, log, status, *, verified_r3):
     o, helper = load_source(a.source.resolve(), a.mode)
     program, graph = stage_program(Path(o.__file__))
     with patch.object(sys, "argv", recorded["canonical_argv"]):
@@ -338,44 +464,26 @@ def execute(a, recorded, events, v, media, log, status):
         source_file_size_bytes=v["source_file_size_bytes"],
     )
     log("preflight", calls=graph, args=vars(args), metadata=meta)
+    state, rows, changes = reconstruct(o, helper, events, args, meta, corrected=True, log=log)
+    if verified_r3["corrected_support"] != detached(state.support):
+        raise ValueError("Corrected protected support differs from verified R3")
+    require(verified_r3["corrected_families"], detached(state.families), "corrected R3 families")
+    retained, = (r for r in events if r["kind"] == "validator")
+    boundaries = next(e["output"][1] for e in events if e["kind"] == "collector")
+    require(retained["reuse"], detached(state.reused_from), "corrected cadence and reuse lineage")
+    log("collector", rows=rows, changes=changes, boundaries=boundaries,
+        families=state.families, support=state.support, reuse=state.reused_from)
     if a.preflight:
         status["verdict"] = "PREFLIGHT_PASS"
         return
-    corrected = a.mode == "corrected"
-    if corrected:
-        if a.historical_status is None:
-            raise ValueError("Historical PASS receipt required")
-        prior = json.loads(a.historical_status.read_bytes())
-        require("HISTORICAL_PASS", prior["verdict"], "historical qualification")
-        require(list(VERSIONS["historical"]), prior["source"], "historical receipt source")
-        require(MEDIA_SHA, prior["media"], "historical receipt media")
-    elif a.historical_status is not None:
-        raise ValueError("Historical pass cannot be retried via a receipt")
-    state, rows, changes = reconstruct(o, helper, events, args, meta, corrected=corrected)
-    retained, = (r for r in events if r["kind"] == "validator")
-    boundaries = next(e["output"][1] for e in events if e["kind"] == "collector")
-    if not corrected:
-        require(detached(state.support), retained["support"], "historical native support")
-        require(detached(state.families), retained["families"], "historical families")
-        require(detached(state.reused_from), retained["reuse"], "historical reuse lineage")
-        require(detached(rows), next(e["output"][0] for e in events if e["kind"] == "collector"), "collector output")
-    log("collector", rows=rows, changes=changes, boundaries=boundaries,
-        families=state.families, support=state.support, reuse=state.reused_from)
-    expected, cursor = {}, Counter()
-    for e in events:
-        if e["kind"] == "stage" and e["rows"] is not None:
-            key = (e["name"], e["event"])
-            expected[(*key, cursor[key])] = e["rows"]
-            cursor[key] += 1
     matched = set()
 
     def compare(key, actual):
-        if corrected or key not in expected:
-            return
-        if expected[key] != actual:
-            log("divergence", key=key, expected=expected[key], actual=actual)
-            raise ValueError(f"Historical divergence at {key}")
-        matched.add(key)
+        if key == ("merge_detections", "return", 0):
+            if verified_r3["changed_merge"] != actual:
+                log("divergence", key=key, expected=verified_r3["changed_merge"], actual=actual)
+                raise ValueError("Corrected merge differs from verified R3; stopping before pixels")
+            matched.add(key)
 
     native_factory = cv2.VideoCapture
 
@@ -403,20 +511,12 @@ def execute(a, recorded, events, v, media, log, status):
                        shot_boundaries=boundaries, row_visibility=state, canonical_captions=True,
                        _capture_factory=factory), log, compare)
     status["downstream_seconds"] = perf_counter() - start
-    if not corrected:
-        require(set(expected), matched, "matched retained checkpoints")
-        require(retained["drafts"], detached(final), "historical final drafts")
+    require({("merge_detections", "return", 0)}, matched, "checked corrected merge")
     log("validator_input", drafts=final)
-    validate(o, state, final, log, status, corrected=corrected)
+    validate(o, state, final, log, status, corrected=True)
     status["matched_retained_checkpoints"] = len(matched)
-    if corrected and status["verdict"] == "CORRECTED_VALIDATOR_ACCEPT":
-        payload = o.build_ocr_timeline_payload(
-            meta, o.renumber_segments(final), sample_step_frames=args.sample_step_frames,
-            shot_boundaries=boundaries, tracking_mode=args.tracking_mode, motion_profile=args.motion_profile,
-            motion_keyframe_density=args.motion_keyframe_density, partial=False,
-        )
-        with (a.out / "diagnostic-timeline.json").open("x", encoding="utf8") as dst:
-            json.dump(payload, dst, ensure_ascii=False, indent=2)
+    # Even validator acceptance is not the whole-window quality gate.
+    # Keep drafts private until both gates permit diagnostic serialization.
 
 
 def validate(o, state, final, log, status, *, corrected):

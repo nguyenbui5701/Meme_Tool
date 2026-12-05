@@ -28,7 +28,7 @@ def fixtures():
         inputs[f] = dict(frame=f, mode="reuse", shot=1, detections=[row("joined", f, "reuse", [])])
         old[f] = [row("left", f, "reuse"), row("right", f, "reuse")]
         expected[f] = [row("left", f, "reuse", []), row("right", f, "reuse", [])]
-    return old, expected, inputs, changes, {1086:1085,1087:1085}
+    return tuple(map(deepcopy, (old, expected, inputs, changes, {1086:1085,1087:1085})))
 
 
 class StrictComparisonTests(unittest.TestCase):
