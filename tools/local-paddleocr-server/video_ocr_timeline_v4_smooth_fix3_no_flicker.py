@@ -8184,6 +8184,54 @@ def bbox_center(bbox: PixelBBox) -> tuple[float, float]:
 def suppress_duplicate_segments(
     segments: list[SegmentDraft], *, preserve_membership: bool = False,
 ) -> list[SegmentDraft]:
+    native_cache: dict[int, dict[int, PixelBBox] | None] = {}
+
+    def fresh_boxes(segment: SegmentDraft) -> dict[int, PixelBBox] | None:
+        key = id(segment)
+        if key not in native_cache:
+            boxes: dict[int, PixelBBox] = {}
+            for observation in segment.observations:
+                box = observation.bbox
+                if (observation.source != "ocr" or not segment.first_frame <= observation.frame <= segment.last_frame
+                        or box.width <= 0 or box.height <= 0
+                        or not 0 < observation.confidence <= 1):
+                    continue
+                if observation.frame in boxes and boxes[observation.frame] != box:
+                    native_cache[key] = None
+                    return None
+                boxes[observation.frame] = box
+            native_cache[key] = boxes
+        return native_cache[key]
+
+    def parallel_native_tracks(a: SegmentDraft, b: SegmentDraft) -> bool:
+        left, right = fresh_boxes(a), fresh_boxes(b)
+        if not left or not right:
+            return False
+        shared = left.keys() & right.keys()
+        if len(shared) < 2:
+            return False
+        direction = None
+        for frame in shared:
+            x, y = left[frame], right[frame]
+            vertical = x.height > x.width and y.height > y.width
+            horizontal = x.width > x.height and y.width > y.height
+            if not vertical and not horizontal:
+                return False
+            ax, ay = bbox_center(x)
+            bx, by = bbox_center(y)
+            across, along = (bx - ax, by - ay) if vertical else (by - ay, bx - ax)
+            across_sizes = (x.width, y.width) if vertical else (x.height, y.height)
+            along_sizes = (x.height, y.height) if vertical else (x.width, y.width)
+            # The long axes must be alongside each other, with neither center
+            # inside the other's cross-axis span, in a stable order.
+            if 2 * abs(across) <= max(across_sizes) or 2 * abs(along) >= min(along_sizes):
+                return False
+            layout = vertical, across > 0
+            if direction is not None and direction != layout:
+                return False
+            direction = layout
+        return True
+
     ranked = sorted(
         segments,
         key=lambda segment: (
@@ -8204,6 +8252,7 @@ def suppress_duplicate_segments(
                     existing.text.count("\n") != segment.text.count("\n")
                     or short_label_content_conflicts(existing.text, segment.text)
                 )) and segments_are_duplicates(existing, segment)
+                and not (preserve_membership and parallel_native_tracks(existing, segment))
             ),
             None,
         )
