@@ -334,14 +334,17 @@ def main() -> int:
         )
     if args.tracking_mode == "keyframes" and args.motion_profile == "smooth":
         before_reveal_count = len(segments)
+        reveal_protection = _reveal_protection(segments)
         segments = coalesce_pixel_verified_reveals(
             segments, detections=detections, video_path=video_path,
             metadata=metadata, cover_padding_px=args.cover_padding_px,
+            _protection=reveal_protection,
         )
         if len(segments) < before_reveal_count:
             print(f"[video-ocr] pixel-verified reveals: joined {before_reveal_count-len(segments)} fragment(s)")
         segments = coalesce_revealed_caption_fragments(
             segments, metadata=metadata, cover_padding_px=args.cover_padding_px,
+            _protection=reveal_protection,
         )
         segments = coalesce_canonical_caption_layouts(
             segments,
@@ -5695,6 +5698,7 @@ def verify_reveal_glyph_path(
 def coalesce_pixel_verified_reveals(
     segments: list[SegmentDraft], *, detections: list[Detection], video_path: Path,
     metadata: VideoMetadata, cover_padding_px: int,
+    _protection: tuple[dict[int, tuple[bool, bool]], frozenset[int]] | None = None,
 ) -> list[SegmentDraft]:
     """Recover a complete caption from prefixes/suffixes revealed by an occluder.
 
@@ -5710,11 +5714,13 @@ def coalesce_pixel_verified_reveals(
             by_text.setdefault((d.shot_index,cjk_content_text(d.text)),[]).append(d)
         by_frame.setdefault((d.shot_index,d.frame),[]).append(d)
     result = list(segments)
+    decisions, protected_parts = _reveal_protection(result) if _protection is None else _protection
+    protected = decisions.keys() | protected_parts
     cap = None
     try:
         for target in sorted(result,key=lambda s:len(cjk_content_text(s.text)),reverse=True):
             text = cjk_content_text(target.text)
-            if target not in result or "\n" in target.text or len(text) < 2:
+            if target not in result or id(target) in protected or "\n" in target.text or len(text) < 2:
                 continue
             original = normalize_segment_observations(target)
             reference = {o.frame:o.bbox for o in original}
@@ -5731,7 +5737,7 @@ def coalesce_pixel_verified_reveals(
                 changed = False
                 for part in sorted(result,key=lambda s:s.last_frame,reverse=True):
                     token = cjk_content_text(part.text)
-                    if (part is target or part.shot_index != target.shot_index or "\n" in part.text
+                    if (part is target or id(part) in protected or part.shot_index != target.shot_index or "\n" in part.text
                             or not token or len(token) >= len(text)
                             or part.first_frame >= target.first_frame
                             or part.last_frame >= target.last_frame
@@ -5814,14 +5820,8 @@ def coalesce_pixel_verified_reveals(
     return sorted(result,key=lambda s:(s.first_frame,s.cover_bbox.y,s.cover_bbox.x))
 
 
-def coalesce_revealed_caption_fragments(
-    segments: list[SegmentDraft], *, metadata: VideoMetadata, cover_padding_px: int,
-) -> list[SegmentDraft]:
-    """Use visible prefix/suffix anchors when a caption emerges behind an object.
-
-    Unlike screen-edge tracking this needs no canvas boundary. It requires
-    literal containment and spatial agreement; it never fills a hidden interval.
-    """
+def _reveal_protection(segments: list[SegmentDraft]) -> tuple[dict[int, tuple[bool, bool]], frozenset[int]]:
+    """Freeze R3 witnesses before either reveal stage consumes a draft."""
     fresh = {"ocr", "ocr_recovery"}
 
     def scoped_samples(segment: SegmentDraft, first: int, last: int) -> dict[int, BBoxObservation]:
@@ -5836,12 +5836,12 @@ def coalesce_revealed_caption_fragments(
             samples[item.frame] = item
         return {frame: item for frame, item in samples.items() if frame not in conflicting}
 
-    def independent_parts(target: SegmentDraft, text: str) -> tuple[bool, bool]:
+    def independent_parts(target: SegmentDraft, text: str) -> tuple[bool, bool, set[int]]:
         seed = scoped_samples(target, target.first_frame, target.last_frame)
         if len(seed) < 2:
-            return False, False
+            return False, False, set()
         prefix, suffix = [], []
-        for part in result:
+        for part in segments:
             if (part is target or part.shot_index != target.shot_index or "\n" in part.text
                     or part.first_frame > target.last_frame or part.last_frame < target.first_frame
                     or part.average_confidence < .85):
@@ -5909,17 +5909,43 @@ def coalesce_revealed_caption_fragments(
                             break
                 if frames or bracketed:
                     witnesses.append((left, right, frames, bracketed))
-        if not any(len(frames) >= 2 or bracketed for _, _, frames, bracketed in witnesses):
-            return False, False
+        members = {id(part) for left, right, frames, bracketed in witnesses
+                   if len(frames) >= 2 or bracketed for part in (left, right)}
+        if not members:
+            return False, False, members
         if len(witnesses) != 1:
-            return True, False
+            return True, False, members
         left, right, frames, _ = witnesses[0]
         return True, (
             target.text == left.text + right.text
             and len(qualified & frames) == duration
-        )
+        ), members
+
+    decisions = {}
+    protected_parts = set()
+    for target in segments:
+        text = cjk_content_text(target.text)
+        if "\n" in target.text or len(text) < 2 or target.average_confidence < .85:
+            continue
+        protected, redundant, parts = independent_parts(target, text)
+        if protected:
+            decisions[id(target)] = protected, redundant
+            protected_parts.update(parts)
+    return decisions, frozenset(protected_parts)
+
+
+def coalesce_revealed_caption_fragments(
+    segments: list[SegmentDraft], *, metadata: VideoMetadata, cover_padding_px: int,
+    _protection: tuple[dict[int, tuple[bool, bool]], frozenset[int]] | None = None,
+) -> list[SegmentDraft]:
+    """Use visible prefix/suffix anchors when a caption emerges behind an object.
+
+    Unlike screen-edge tracking this needs no canvas boundary. It requires
+    literal containment and spatial agreement; it never fills a hidden interval.
+    """
 
     result = list(segments)
+    decisions, protected_parts = _reveal_protection(result) if _protection is None else _protection
     eligible = []
     for target in result:
         if "\n" in target.text:
@@ -5928,11 +5954,11 @@ def coalesce_revealed_caption_fragments(
         short_name = 3 <= len(text) <= 4 and bool(re.fullmatch(r"[\u3400-\u9fff]{3,4}",target.text))
         if (len(text) < 6 and not short_name) or target.average_confidence < .85:
             continue
-        eligible.append((target, text, short_name, independent_parts(target, text)))
+        eligible.append((target, text, short_name, decisions.get(id(target), (False, False))))
     for target, text, short_name, (protected, redundant) in sorted(
         eligible, key=lambda item: len(item[1]), reverse=True,
     ):
-        if target not in result:
+        if target not in result or id(target) in protected_parts:
             continue
         if protected:
             if redundant and len(normalize_segment_observations(target)) >= 3:
@@ -5947,7 +5973,8 @@ def coalesce_revealed_caption_fragments(
             width = round_int(float(np.median([o.bbox.width for o in observed])))
             height = round_int(float(np.median([o.bbox.height for o in observed])))
             for part in sorted(result, key=lambda s: s.first_frame):
-                if part is target or part.shot_index != target.shot_index or "\n" in part.text:
+                if (part is target or id(part) in protected_parts or id(part) in decisions
+                        or part.shot_index != target.shot_index or "\n" in part.text):
                     continue
                 token = cjk_content_text(part.text)
                 if not token or len(token) >= len(text) or part.average_confidence < .85:
