@@ -5837,7 +5837,7 @@ def coalesce_revealed_caption_fragments(
                 continue
             samples = {
                 frame: item.bbox for frame, item in scoped_samples(
-                    part, max(part.first_frame, target.first_frame), min(part.last_frame, target.last_frame),
+                    part, part.first_frame, part.last_frame,
                 ).items() if item.source in fresh
             }
             if at_start and samples:
@@ -5856,49 +5856,76 @@ def coalesce_revealed_caption_fragments(
                 qualified.add(frame)
 
         witnesses = []
+        duration = target.last_frame - target.first_frame + 1
+
+        def separate(a: PixelBBox, b: PixelBBox, box: PixelBBox) -> bool:
+            return (box.x <= a.x and a.x + a.width < b.x and b.x + b.width <= box.x + box.width
+                    and a.y <= bbox_center(b)[1] <= a.y + a.height
+                    and b.y <= bbox_center(a)[1] <= b.y + b.height
+                    and box.y <= min(a.y, b.y)
+                    and max(a.y + a.height, b.y + b.height) <= box.y + box.height)
+
         for left, first, left_samples in prefix:
             for right, last, right_samples in suffix:
                 if left is right or len(first) + len(last) > len(text):
                     continue
-                frames = set()
-                for frame in seed.keys() & left_samples.keys() & right_samples.keys():
-                    a, b, box = left_samples[frame], right_samples[frame], seed[frame].bbox
-                    if (box.x <= a.x and a.x + a.width < b.x and b.x + b.width <= box.x + box.width
-                            and a.y <= bbox_center(b)[1] <= a.y + a.height
-                            and b.y <= bbox_center(a)[1] <= b.y + b.height
-                            and box.y <= min(a.y, b.y)
-                            and max(a.y + a.height, b.y + b.height) <= box.y + box.height):
-                        frames.add(frame)
-                if frames:
-                    witnesses.append((left, right, frames))
-        if not any(len(frames) >= 2 for _, _, frames in witnesses):
+                common = left_samples.keys() & right_samples.keys()
+                frames = {f for f in seed.keys() & common
+                          if separate(left_samples[f], right_samples[f], seed[f].bbox)}
+                # A short composite read may replace a child inside its own
+                # span. Nearby joint reads on both sides can veto absorption,
+                # but do not prove that the composite is redundant.
+                bracketed = False
+                if common:
+                    ordered = sorted(common)
+                    for f in qualified:
+                        if seed[f].source not in fresh:
+                            continue
+                        lo, hi = bisect_left(ordered, f), bisect_right(ordered, f)
+                        if lo == 0 or hi == len(ordered):
+                            continue
+                        before, after = ordered[lo - 1], ordered[hi]
+                        if (max(f - before, after - f) <= duration
+                                and separate(left_samples[before], right_samples[before], seed[f].bbox)
+                                and separate(left_samples[after], right_samples[after], seed[f].bbox)):
+                            bracketed = True
+                            break
+                if frames or bracketed:
+                    witnesses.append((left, right, frames, bracketed))
+        if not any(len(frames) >= 2 or bracketed for _, _, frames, bracketed in witnesses):
             return False, False
         if len(witnesses) != 1:
             return True, False
-        left, right, frames = witnesses[0]
+        left, right, frames, _ = witnesses[0]
         return True, (
             target.text == left.text + right.text
-            and len(qualified & frames) == target.last_frame - target.first_frame + 1
+            and len(qualified & frames) == duration
         )
 
     result = list(segments)
-    for target in sorted(result, key=lambda s: len(cjk_content_text(s.text)), reverse=True):
-        if target not in result or "\n" in target.text:
+    eligible = []
+    for target in result:
+        if "\n" in target.text:
             continue
         text = cjk_content_text(target.text)
         short_name = 3 <= len(text) <= 4 and bool(re.fullmatch(r"[\u3400-\u9fff]{3,4}",target.text))
         if (len(text) < 6 and not short_name) or target.average_confidence < .85:
+            continue
+        eligible.append((target, text, short_name, independent_parts(target, text)))
+    for target, text, short_name, (protected, redundant) in sorted(
+        eligible, key=lambda item: len(item[1]), reverse=True,
+    ):
+        if target not in result:
+            continue
+        if protected:
+            if redundant and len(normalize_segment_observations(target)) >= 3:
+                result.remove(target)
             continue
         changed = True
         while changed:
             changed = False
             observed = normalize_segment_observations(target)
             if len(observed) < 3:
-                break
-            protected, redundant = independent_parts(target, text)
-            if redundant:
-                result.remove(target)
-            if protected:
                 break
             width = round_int(float(np.median([o.bbox.width for o in observed])))
             height = round_int(float(np.median([o.bbox.height for o in observed])))
