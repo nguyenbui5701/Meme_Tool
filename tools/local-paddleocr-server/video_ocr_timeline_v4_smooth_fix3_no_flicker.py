@@ -4633,15 +4633,18 @@ def resolve_temporal_segment_conflicts(
     preserve_membership: bool = False,
 ) -> list[SegmentDraft]:
     """Remove overlapping OCR alternatives without thinning motion samples."""
+    native_parts = _reveal_protection(segments)[1] if preserve_membership else frozenset()
     resolved = absorb_stable_contained_fragments(
         segments,
         max_gap_frames=max_gap_frames,
         preserve_membership=preserve_membership,
+        _native_parts=native_parts,
     )
     resolved = absorb_fragments_covered_by_composite_chains(
         resolved,
         max_gap_frames=max_gap_frames,
         preserve_membership=preserve_membership,
+        _native_parts=native_parts,
     )
     resolved = trim_overlapping_same_text_segments(resolved)
     return sorted(
@@ -4719,9 +4722,12 @@ def absorb_stable_contained_fragments(
     *,
     max_gap_frames: int,
     preserve_membership: bool = False,
+    _native_parts: frozenset[int] | None = None,
 ) -> list[SegmentDraft]:
     """Let a stable full sentence replace short OCR fragments of that sentence."""
     resolved = list(segments)
+    native_parts = (_native_parts if _native_parts is not None
+                    else _reveal_protection(segments)[1]) if preserve_membership else frozenset()
     removed_ids: set[int] = set()
     ranked = sorted(
         resolved,
@@ -4741,7 +4747,7 @@ def absorb_stable_contained_fragments(
             continue
 
         for fragment in resolved:
-            if fragment is composite or id(fragment) in removed_ids:
+            if fragment is composite or id(fragment) in removed_ids or id(fragment) in native_parts:
                 continue
             if preserve_membership and (
                 short_label_content_conflicts(composite.text, fragment.text)
@@ -4812,10 +4818,15 @@ def absorb_fragments_covered_by_composite_chains(
     *,
     max_gap_frames: int,
     preserve_membership: bool = False,
+    _native_parts: frozenset[int] | None = None,
 ) -> list[SegmentDraft]:
     """Remove a line fragment when a continuous full-text chain covers its time."""
+    native_parts = (_native_parts if _native_parts is not None
+                    else _reveal_protection(segments)[1]) if preserve_membership else frozenset()
     removed_ids: set[int] = set()
     for fragment in segments:
+        if id(fragment) in native_parts:
+            continue
         fragment_text = cjk_content_text(fragment.text)
         if len(fragment_text) < 2:
             continue

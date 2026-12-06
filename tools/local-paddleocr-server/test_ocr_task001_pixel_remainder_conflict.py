@@ -19,6 +19,7 @@ class IndependentConflicts(unittest.TestCase):
                     # composite rank high enough to qualify either absorber.
                     seed.detection_count = 15
                     seed.confidence_sum = .98 * 15
+                    seed.first_frame = 3
                     alternate = replace(deepcopy(seed), id="alternate", text=seed.text[:-1] + "\u4e00")
                     rows = [left, right, seed, alternate]
                     result = stage(deepcopy(rows[::-1] if order else rows), max_gap_frames=3,
@@ -35,6 +36,7 @@ class IndependentConflicts(unittest.TestCase):
                     left, right, seed = paired()
                     seed.detection_count = 15
                     seed.confidence_sum = .98 * 15
+                    seed.first_frame = 3
                     if native_side == "reuse":
                         right.observations = [replace(x, source="reuse") for x in right.observations]
                     else:
